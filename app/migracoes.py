@@ -41,6 +41,21 @@ def _banco_tem_dados(conn):
     ).fetchone()[0] > 0
 
 
+def _010_temperatura_phb_ja_existe(conn, caminho):
+    """Treat migration 010 as applied when a newer schema already has its column.
+
+    Fresh databases receive temperatura_c from migration 005. Older operational
+    databases may have a version-9 phb_leitura table without it.
+    """
+    if os.path.basename(caminho) != "010_temperatura_phb.sql":
+        return False
+    colunas = {
+        linha[1]
+        for linha in conn.execute("PRAGMA table_info(phb_leitura)")
+    }
+    return "temperatura_c" in colunas
+
+
 def _fazer_backup(conn, versao_de, versao_para):
     pasta = os.path.join(os.path.dirname(banco.DB_PATH), "backups")
     os.makedirs(pasta, exist_ok=True)
@@ -69,6 +84,13 @@ def aplicar(conn):
 
     aplicadas = []
     for numero, caminho in pendentes:
+        if _010_temperatura_phb_ja_existe(conn, caminho):
+            # The schema is already at the migration's target state (for
+            # example, a database created by migration 005). Advance only the
+            # version marker instead of running ADD COLUMN twice.
+            conn.executescript(f"BEGIN;\nPRAGMA user_version = {numero};\nCOMMIT;")
+            aplicadas.append(numero)
+            continue
         with open(caminho, encoding="utf-8") as f:
             sql = f.read()
         try:

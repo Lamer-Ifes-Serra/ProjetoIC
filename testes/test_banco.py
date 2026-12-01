@@ -137,7 +137,7 @@ class TestMigracoes(BancoTemporario):
     def test_migracao_008_cria_historico_alarmes(self):
         aplicadas = consultas.inicializar_schema(self.conn)
         self.assertIn(8, aplicadas)
-        self.assertEqual(migracoes.versao_atual(self.conn), 9)
+        self.assertEqual(migracoes.versao_atual(self.conn), 10)
 
         tabela = self.conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'historico_alarmes'"
@@ -184,7 +184,7 @@ class TestMigracoes(BancoTemporario):
                     )
 
         self.assertEqual(consultas.inicializar_schema(self.conn), [])
-        self.assertEqual(migracoes.versao_atual(self.conn), 9)
+        self.assertEqual(migracoes.versao_atual(self.conn), 10)
 
     def test_migracao_009_cria_indice_unico_de_deduplicacao(self):
         consultas.inicializar_schema(self.conn)
@@ -198,6 +198,59 @@ class TestMigracoes(BancoTemporario):
         with self.assertRaises(sqlite3.IntegrityError):
             self.conn.execute(sql, dados)
         self.assertEqual(consultas.inicializar_schema(self.conn), [])
+
+    def test_migracao_010_adiciona_temperatura_a_banco_legado_v9(self):
+        """A versão 9 legada recebe temperatura PHB sem perder dados."""
+        self.conn.executescript("""
+            CREATE TABLE phb_leitura (
+                ts_utc TEXT PRIMARY KEY NOT NULL,
+                ts_local TEXT NOT NULL,
+                potencia_w REAL,
+                energia_intervalo_kwh REAL,
+                i_ac_1_a REAL,
+                i_ac_2_a REAL,
+                i_ac_3_a REAL,
+                inversores_ativos INTEGER,
+                inversores_total INTEGER,
+                modo_texto TEXT,
+                qualidade TEXT,
+                arquivo TEXT
+            );
+            INSERT INTO phb_leitura (ts_utc, ts_local, potencia_w)
+            VALUES ('2026-11-30 12:00:00', '2026-11-30 09:00:00', 123.4);
+            PRAGMA user_version = 9;
+        """)
+        self.assertNotIn(
+            "temperatura_c",
+            {row[1] for row in self.conn.execute("PRAGMA table_info(phb_leitura)")},
+        )
+        self.assertEqual(migracoes.versao_atual(self.conn), 9)
+
+        self.assertEqual(consultas.inicializar_schema(self.conn), [10])
+        self.assertEqual(migracoes.versao_atual(self.conn), 10)
+        colunas = {
+            row[1]: row[2]
+            for row in self.conn.execute("PRAGMA table_info(phb_leitura)")
+        }
+        self.assertEqual(colunas["temperatura_c"], "REAL")
+        self.assertEqual(
+            self.conn.execute(
+                "SELECT ts_utc, potencia_w, temperatura_c FROM phb_leitura"
+            ).fetchone(),
+            ("2026-11-30 12:00:00", 123.4, None),
+        )
+        schema_apos_migracao = self.conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='phb_leitura'"
+        ).fetchone()[0]
+
+        self.assertEqual(consultas.inicializar_schema(self.conn), [])
+        self.assertEqual(migracoes.versao_atual(self.conn), 10)
+        self.assertEqual(
+            self.conn.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='phb_leitura'"
+            ).fetchone()[0],
+            schema_apos_migracao,
+        )
 
     def test_numeracao_das_migracoes_e_continua(self):
         numeros = [n for n, _ in migracoes.listar_migracoes()]
