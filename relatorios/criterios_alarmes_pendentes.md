@@ -1,0 +1,79 @@
+# Critérios pendentes de alarmes e qualidade
+
+**Análise:** 02/12/2026, snapshot operacional validado em modo somente leitura.
+**Banco:** versão 10; `PRAGMA integrity_check=ok`.
+
+## Objetivo
+
+Este documento define o tratamento provisório dos eventos que ainda não possuem evidência suficiente para geração automática de alarmes.
+
+Ausência de relatório, valor `NULL`, valor zero e falha do equipamento não são equivalentes. Esta análise não inseriu alarmes nem alterou o banco operacional. Os geradores existentes não foram modificados.
+
+## 1. `modo_inferido`
+
+- **Fonte:** `kstar_leitura`.
+- **Cobertura observada:** 34.816 de 106.081 registros, ou **32,82%**.
+- **Composição:** 29.845 registros com `modo_original=1` normalizados como `NORMAL`; 4.971 com `modo_original=0` normalizados como `STANDBY`.
+- **Coerência observada:** no grupo inferido como `NORMAL`, potência média de 919 W e soma média dos três MPPTs de 935 W. No grupo `STANDBY`, potência média de 39 W e soma média dos MPPTs de 43 W. Há máximos de potência de 2.504 W e 1.411 W, respectivamente, que merecem interpretação no contexto da semântica do portal.
+- **Significado:** o modo foi deduzido pelo normalizador, em vez de lido diretamente de um campo confiável.
+- **Classificação atual:** indicador de qualidade.
+- **Severidade automática:** nenhuma.
+- **Decisão provisória:** não gerar alarme. Os valores inferidos não demonstram, por si só, falha operacional; as potências e entradas PV são coerentes em média, mas a semântica dos códigos numéricos ainda precisa de confirmação documental.
+- **Critério futuro:** comparar a inferência com estado oficial do equipamento, manual ou documentação do portal. Avaliar estados diretamente lidos, como `FAULT`, separadamente; não os confundir com `modo_inferido`.
+
+## 2. `offline_provavel`
+
+- **Fonte:** ausência esperada de registros KSTAR.
+- **Cobertura conhecida:** histórico manual até aproximadamente 30/10/2026.
+- **Limitação:** a aquisição ainda depende de download manual.
+- **Classificação atual:** código reservado, sem geração.
+- **Severidade automática:** nenhuma.
+- **Decisão provisória:** não inferir estado offline pela ausência de arquivos ou de linhas no banco.
+- **Critério futuro:** exigir aquisição automática, frequência esperada definida, execução bem-sucedida da tarefa de aquisição, fonte acessível, tolerância temporal aprovada e distinção entre falha do equipamento, portal e comunicação.
+
+## 3. `inversores_ativos_3`
+
+- **Fonte:** `phb_leitura.inversores_ativos`.
+- **Contagem previamente informada:** 8.516 linhas.
+- **Contagem reproduzida no banco operacional em 02/12/2026:** **10.334 linhas** com `inversores_ativos=3`, em 71.018 registros PHB. `COUNT(*)`, `COUNT(DISTINCT ts_utc)`, o filtro `ts_local >= '2025-01-01 00:00:00'` e o filtro `potencia_w IS NOT NULL` retornaram cada um 10.334; o período foi de `2025-01-01 05:30:00` a `2026-10-31 17:00:00`. Portanto, neste snapshot, o resultado não é explicado por duplicidade de timestamp, período anterior a 2025 ou potência nula. O Git contém 8.516 apenas como pendência histórica no Plano Mestre; não foi localizada a consulta/filtro que produziu esse número. A diferença permanece sem explicação: 10.334 é uma reprodução do snapshot e dos filtros acima, não uma substituição definitiva da contagem histórica de 8.516.
+- **Distribuição do campo não nulo:** 0: 783; 1: 266; 2: 432; 3: 10.334; 4: 21.759. Outros **37.444** registros têm o campo `NULL`; `NULL` não foi tratado como zero.
+- **Período com valor 3:** de 01/01/2025 a 31/10/2026. Ocorreu em 526 dos 661 dias que tinham algum valor não nulo; em 4 desses dias, todas as linhas observadas tinham valor 3.
+- **Distribuição intradiária:** as ocorrências aparecem entre 04h e 18h, concentradas durante o período diurno, não apenas na primeira ou última leitura do dia.
+- **Potência:** mediana de 29,25 kW, P90 de 68,90 kW e máximo de 101,999 kW. Para registros com valor 4, mediana de 41,53 kW, P90 de 93,04 kW e máximo de 115,053 kW.
+- **Correntes:** nas 10.334 linhas com valor 3, as três correntes AC estavam presentes e positivas.
+- **Hipóteses:** INV04 desligado, perda parcial de comunicação, configuração normal ou limitação/semântica do relatório.
+- **Classificação atual:** indicador para investigação.
+- **Severidade automática:** nenhuma.
+- **Decisão provisória:** não gerar alarme. O valor 3 aparece em potência significativa e com corrente nas três fases; isso não identifica qual inversor está ativo nem comprova falha física. A contagem de 8.516 contra 10.334 também requer reconciliação da consulta ou do snapshot usado anteriormente.
+- **Critério futuro:** confirmar a semântica do campo, relacionar cada valor a potência, corrente, horário e estado físico dos inversores e reconciliar a diferença de contagem antes de definir qualquer regra.
+
+## 4. `energia_diverge_da_potencia`
+
+- **Fonte:** `phb_leitura`.
+- **Amostras com potência e energia:** 26.795.
+- **Intervalos comparáveis:** 26.268 após aceitar deltas entre 1 e 30 minutos. Todos os intervalos aceitos neste snapshot foram de 15 minutos.
+- **Método:** ordenar por `ts_utc`, calcular a potência média pelo trapézio entre a linha atual e a seguinte, integrar pelo delta real e comparar com `energia_intervalo_kwh`.
+- **Erro absoluto:** mediana de **0,492 kWh**, P90 de 1,742 kWh, P95 de 2,589 kWh, P99 de 4,725 kWh e máximo de 18,681 kWh.
+- **Erro relativo:** calculado em 24.788 casos com energia estimada de pelo menos 0,05 kWh; mediana de **8,33%**, P90 de 39,88%, P95 de 59,98%, P99 de 100% e máximo de 161,65%.
+- **Casos atualmente marcados:** 93 linhas, em 29 e 30/06/2025 (46 e 47 linhas, respectivamente). As maiores divergências observadas estão nesses arquivos e já estão marcadas pelo normalizador.
+- **Classificação atual:** aviso apenas para as linhas já marcadas.
+- **Decisão provisória:** preservar os marcadores e eventos existentes; não aplicar um limiar novo.
+- **Limitações:** a energia pode se referir a uma janela diferente da potência usada na integração; potência instantânea versus média, arredondamento, limites de intervalo e granularidade do portal podem produzir diferenças. A distribuição observada não basta para estabelecer sozinha uma tolerância operacional.
+- **Critério futuro:** confirmar a semântica e o alinhamento temporal do portal, revisar a distribuição por período/arquivo e só então propor uma regra reproduzível. Nenhum limiar percentual foi escolhido nesta etapa.
+
+## 5. Decisões consolidadas
+
+| Código | Estado | Decisão |
+|---|---|---|
+| `modo_inferido` | Indicador de qualidade | Não gera alarme; confirmar a semântica do portal e avaliar separadamente estados lidos diretamente. |
+| `offline_provavel` | Reservado | Não gerar enquanto a aquisição KSTAR for manual e a frequência esperada não estiver definida. |
+| `inversores_ativos_3` | Em investigação | Não gera alarme sem confirmação da semântica; reconciliar 8.516 versus 10.334 linhas. |
+| `energia_diverge_da_potencia` | Aviso existente | Preservar as marcações atuais; nenhum novo limiar até validar alinhamento e distribuição. |
+
+## Método, escopo e reavaliação
+
+As consultas foram executadas contra uma conexão SQLite `mode=ro`. A análise de potência usou a regra do trapézio e deltas entre 1 e 30 minutos, sem alterar os dados de origem. O script reprodutível ficou fora do repositório, em `C:\dev\analise_criterios_alarmes.py`.
+
+Não houve geração de alarmes nesta etapa. Não foram alterados `app/alarmes.py`, `phb_leitura`, `kstar_leitura` ou `meteorologia_15min`.
+
+Reavaliar as decisões quando houver documentação oficial do portal/inversores, aquisição automática KSTAR com frequência conhecida, confirmação física do estado dos inversores e validação da janela temporal da energia PHB.
