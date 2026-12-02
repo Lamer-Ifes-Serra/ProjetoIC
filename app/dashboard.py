@@ -295,7 +295,7 @@ if pagina == "Visão geral":
         st.success("Nenhum timestamp duplicado no banco (checado a cada carregamento).")
 
     st.subheader("Resumo por dia processado")
-    st.dataframe(dados["resumo"], use_container_width=True)
+    st.dataframe(dados["resumo"], width="stretch")
 
     st.caption(
         "Esta tabela vem direto da tabela `resumo_diario`, gerada pelo pipeline de integração "
@@ -362,7 +362,7 @@ elif pagina == "Geração da usina":
             xaxis_title="Horário", yaxis_title="Potência (kW)",
             legend_title="Série", height=500,
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         st.subheader("Usina medida × soma dos inversores")
         fig2 = go.Figure()
@@ -375,7 +375,7 @@ elif pagina == "Geração da usina":
             name="Soma dos 4 inversores", mode="lines", line=dict(dash="dash"),
         ))
         fig2.update_layout(xaxis_title="Horário", yaxis_title="Potência (kW)", height=400)
-        st.plotly_chart(fig2, use_container_width=True)
+        st.plotly_chart(fig2, width="stretch")
 
         with banco.conectar() as conn:
             resumo_dia = consultas.resumo_do_dia(conn, data_escolhida)
@@ -422,7 +422,7 @@ elif pagina == "Comparação entre inversores":
             color="inversor", color_discrete_map=CORES_INVERSORES,
             title="Participação de cada inversor na geração de 2026 (parcial)",
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         st.caption(
             "2026 é um ano ainda em curso no momento da extração dos dados "
             "(o relatório 'estatístico ALL' cobre até a data em que foi baixado) "
@@ -447,7 +447,7 @@ elif pagina == "Histórico 2020–2026":
             labels={"geracao_kwh": "Geração (kWh)", "ano": "Ano"},
             title="Geração anual por inversor",
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         st.error(
             "**INV03 — achado de diagnóstico:** geração igual a 0 kWh entre 2020 "
@@ -457,8 +457,8 @@ elif pagina == "Histórico 2020–2026":
         )
 
         st.subheader("Tabela completa")
-        st.dataframe(dados["hist_inv"], use_container_width=True)
-        st.dataframe(dados["hist_usina"], use_container_width=True)
+        st.dataframe(dados["hist_inv"], width="stretch")
+        st.dataframe(dados["hist_usina"], width="stretch")
 
 
 # ------------------------------------------------------------------
@@ -478,7 +478,7 @@ elif pagina == "Qualidade dos dados":
     st.dataframe(
         dados["resumo"][["data", "correlacao_usina_vs_soma_inversores",
                           "registros_com_meteorologia", "registros_15min"]],
-        use_container_width=True,
+        width="stretch",
     )
 
     st.subheader("Timestamps duplicados")
@@ -516,7 +516,7 @@ elif pagina == "Qualidade dos dados":
                 "Registros": resumo_kstar_hist["total_registros"],
             },
         ])
-        st.dataframe(cobertura_hist, use_container_width=True, hide_index=True)
+        st.dataframe(cobertura_hist, width="stretch", hide_index=True)
         qualidade_cols = st.columns(3)
         qualidade_cols[0].metric(
             "PHB com temperatura",
@@ -561,7 +561,7 @@ elif pagina == "Meteorologia × Geração":
             yaxis2=dict(title="Potência (kW)", overlaying="y", side="right"),
             height=500,
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         st.subheader("Performance Ratio (PR)")
         resultado_pr = pr.calcular_pr(df_dia)
@@ -835,7 +835,7 @@ elif pagina == "Meteorologia":
                         "registros_ausentes": "Registros ausentes",
                     })
                 )
-                st.dataframe(df_lacunas_top, use_container_width=True, hide_index=True)
+                st.dataframe(df_lacunas_top, width="stretch", hide_index=True)
 
             data_minima = date.fromisoformat(datas_meteo[0])
             data_maxima = date.fromisoformat(datas_meteo[-1])
@@ -953,7 +953,7 @@ elif pagina == "Meteorologia":
                 eventos_visiveis["Data/Hora"] = eventos_visiveis["Data/Hora"].map(
                     lambda valor: _formatar_data_ingestao(valor, incluir_hora=True)
                 )
-                st.dataframe(eventos_visiveis, use_container_width=True, hide_index=True)
+                st.dataframe(eventos_visiveis, width="stretch", hide_index=True)
 
 # ------------------------------------------------------------------
 # 11. Histórico de Alarmes
@@ -1008,10 +1008,10 @@ elif pagina == "Histórico de Alarmes":
         })
         with distribuicoes[0]:
             st.subheader("Distribuição por origem")
-            st.dataframe(tabela_origens, use_container_width=True, hide_index=True)
+            st.dataframe(tabela_origens, width="stretch", hide_index=True)
         with distribuicoes[1]:
             st.subheader("Distribuição por severidade")
-            st.dataframe(tabela_severidades, use_container_width=True, hide_index=True)
+            st.dataframe(tabela_severidades, width="stretch", hide_index=True)
 
         if resumo_alarm["total"] == 0:
             st.info("Nenhum alarme registrado.")
@@ -1072,6 +1072,6 @@ elif pagina == "Histórico de Alarmes":
                                 "timestamp_evento (UTC−3)", "origem", "codigo",
                                 "severidade", "titulo", "referencia",
                             ]],
-                            use_container_width=True,
+                            width="stretch",
                             hide_index=True,
                         )
