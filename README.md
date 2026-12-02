@@ -8,14 +8,9 @@ The project provides data acquisition, validation, storage, integration, analysi
 
 ## Overview
 
-The repository currently integrates two main data domains:
+The operational SQLite database integrates meteorological history from the MAWS55 station with manually exported PHB and KSTAR inverter reports. The dashboard provides pages for meteorology, PHB history, KSTAR history, and alarm history, alongside the existing plant analyses.
 
-- Photovoltaic plant operational data exported from the monitoring platform;
-- Meteorological data acquired directly from the MAWS55 weather station.
-
-Smart microgrid integration is still under investigation and development.
-
-The system uses a local SQLite database as the integration layer between acquisition pipelines, analytical routines, and the Streamlit dashboard.
+The microgrid has not yet been built. Automatic acquisition is currently operational only for the MAWS55 weather station; PHB and KSTAR reports are still downloaded manually.
 
 ## Research Context
 
@@ -61,81 +56,50 @@ The main architectural separation is:
 
 ## Data Sources
 
-### Photovoltaic Plant
+The following counts describe the validated operational snapshot from 2026-12-01. The MAWS55 count grows as scheduled acquisition continues; it is not a fixed total.
 
-The main photovoltaic plant has approximately 140 kWp of installed module capacity and 119 kW of nominal AC inverter capacity.
+| Source | Records | Acquisition |
+|---|---:|---|
+| MAWS55 | 123,834 in the 2026-12-01 snapshot; increasing | Automatic FTP every 15 minutes |
+| PHB | 71,018 | Manually exported reports |
+| KSTAR | 106,081 | Manually exported reports |
+| Microgrid | No operational data | Not built yet |
 
-The current pipeline processes monitoring platform exports containing plant and inverter measurements and produces normalized datasets for the SQLite database.
+### Photovoltaic Plant: PHB and KSTAR
 
-Current limitations:
+The operational database stores normalized inverter history in dedicated `phb_leitura` and `kstar_leitura` tables. PHB has 71,018 records, and KSTAR has 106,081 records. Both sources still depend on manually downloaded and exported reports; automatic inverter acquisition is not operational.
 
-- The electrical data currently available in the database cover a much shorter period than the meteorological history;
-- Direct automated communication with the PHB equipment is still under investigation;
-- Modbus/RS-485 integration requires validation of the physical topology, official register map, and authorized read-only tests.
+Known coverage limitations include missing detailed PHB reports for 2023, PHB power data only from 2025-01-01, and PHB interval energy only from 2025-05-20. KSTAR has large gaps in 2023. Missing measurements remain `NULL`, not artificial zeros.
 
-### MAWS55 Weather Station
-
-Meteorological data acquisition is operational.
-
-The pipeline supports:
-
-- Direct FTP acquisition;
-- Local-folder acquisition for offline testing;
-- The historical 52-value layout;
-- The current 56-value layout;
-- UTC-to-local timestamp conversion;
-- Data quality rules;
-- Raw file preservation;
-- SHA-256-based ingestion tracking;
-- Idempotent processing;
-- Automatic acquisition every 15 minutes.
-
-Both the 52-value and 56-value layouts have been validated using real station files.
-
-The historical load was validated with 122,515 meteorological records before continuous automatic acquisition was enabled. The operational database continues to grow automatically.
-
-See [`relatorios/aquisicao_maws55.md`](relatorios/aquisicao_maws55.md) for operational details.
+Direct PHB communication over Modbus/RS-485 has not been validated. Physical topology, the official register map, and authorized read-only tests are still required.
 
 ### Smart Microgrid
 
-Smart microgrid integration is not yet complete.
-
-Current investigations include:
-
-- KSTAR equipment and data availability;
-- Local communication interfaces;
-- RS-485/Modbus possibilities;
-- Data logger access;
-- Integration requirements for the database and dashboard.
+The campus microgrid has not been built and has no operational data. KSTAR history is stored as a separate inverter source and does not mean the microgrid is integrated. Its physical architecture, measurements, and acquisition method remain to be defined.
 
 See [`relatorios/investigacao_comunicacao_atividade2.md`](relatorios/investigacao_comunicacao_atividade2.md).
 
 ## Database and Migrations
 
-The project uses SQLite.
+The project uses SQLite. The local operational database is `dados/leituras.db`, which is ignored by Git.
 
-The operational database is:
+- Operational database version: **10**.
+- Available migrations: **001 through 010**, under `app/migracoes/`.
+- The next structural migration must be **011 or later**.
+- An applied migration must never be edited; introduce structural changes in a new migration.
 
-```text
-dados/leituras.db
-```
+Important tables and views include:
 
-This file is stored locally and ignored by Git. The database structure is created and evolved through versioned migrations under:
-
-```text
-app/migracoes/
-```
-
-Already-applied migrations must not be edited. Structural changes must be introduced through new migrations.
-
-Important structures include:
-
-- `leitura_15min`: Photovoltaic and inverter data aggregated into 15-minute intervals;
-- `meteorologia_15min`: 56 MAWS55 meteorological variables, together with quality flags;
-- `vw_leitura_completa`: Integrated view used by analyses combining electrical and meteorological data;
-- `ingestao_arquivos`: Ingestion journal containing file identification, hashes, processing status, and diagnostic information;
-- `resumo_diario`: Daily indicators;
-- Annual plant and inverter history tables.
+- `leitura_15min`: photovoltaic plant data;
+- `meteorologia_15min`: MAWS55 measurements and quality flags;
+- `phb_leitura`: normalized PHB history;
+- `kstar_leitura`: normalized KSTAR history;
+- `historico_alarmes`: persistent alarm events;
+- `vw_phb_resumo_diario`: daily PHB summary;
+- `vw_kstar_resumo_diario`: daily KSTAR summary;
+- `vw_kstar_15min`: KSTAR data at 15-minute resolution;
+- `vw_leitura_completa`: integrated view used by analyses;
+- `ingestao_arquivos`: file ingestion journal and diagnostics.
 
 Missing measurements are represented as `NULL`, not as artificial zeros.
 
@@ -215,27 +179,15 @@ See [`relatorios/dicionario_meteorologia.md`](relatorios/dicionario_meteorologia
 
 ## Dashboard
 
-The repository contains a Streamlit dashboard:
+Start the Streamlit dashboard with:
 
 ```powershell
 streamlit run app/dashboard.py
 ```
 
-The dashboard has been executed successfully.
+The dashboard includes the **Meteorology**, **PHB History**, **KSTAR History**, and **Alarm History** pages, as well as the existing general monitoring and plant analysis pages.
 
-Current functionality includes views for:
-
-- General monitoring;
-- Photovoltaic generation;
-- Inverter comparison;
-- Annual history;
-- Data quality;
-- Meteorology versus generation;
-- Alerts and diagnostics.
-
-The dashboard is still evolving. In particular, the meteorological interface will be expanded to use the complete historical `meteorologia_15min` dataset independently of electrical data availability.
-
-Future dashboard development will also include smart microgrid integration and a persistent alarm history model.
+The validated alarm snapshot contains 106 events: 103 meteorological, 2 PHB, and 1 KSTAR. Alarm generation is idempotent, but periodic scheduling of the generator is still pending.
 
 ## Installation
 
@@ -254,28 +206,15 @@ python -m pip install -r requirements.txt
 
 ## Configuration
 
-Copy:
+Copy `config.exemplo.env` to `config.env` and provide the required local FTP configuration. Never commit `config.env` or store credentials in documentation.
 
-```text
-config.exemplo.env
+To point report queries at an alternate SQLite database, set:
+
+```powershell
+$env:PROJETOIC_RELATORIOS_DB_PATH = "C:\path\to\leituras.db"
 ```
 
-to:
-
-```text
-config.env
-```
-
-and provide the required local FTP configuration.
-
-Do not store credentials in:
-
-- Source files;
-- README files;
-- Reports;
-- Commits;
-- Screenshots;
-- Logs.
+Use a path appropriate to your environment. When this variable is unset, the application uses its default database path as documented in the code.
 
 ## Usage
 
@@ -338,16 +277,28 @@ Some reference data comparison tests are skipped when the large local XLSX refer
 ```text
 ProjetoIC/
 ├── app/
+│   ├── alarmes.py
 │   ├── banco.py
 │   ├── consultas.py
 │   ├── catalogo_meteorologia.py
 │   ├── dashboard.py
 │   ├── performance_ratio.py
 │   └── migracoes/
+│       ├── 001_base.sql
+│       ├── 002_meteorologia_15min.sql
+│       ├── 003_meteorologia_valores_legados.sql
+│       ├── 004_ingestao_arquivos.sql
+│       ├── 005_relatorios_inversores.sql
+│       ├── 006_views_relatorios_inversores.sql
+│       ├── 007_modo_inferido_kstar.sql
+│       ├── 008_historico_alarmes.sql
+│       ├── 009_deduplicacao_historico_alarmes.sql
+│       └── 010_temperatura_phb.sql
 ├── pipeline/
 │   ├── aquisicao/
 │   ├── aquisicao_maws55.py
 │   ├── carrega_banco.py
+│   ├── carrega_relatorios_inversores.py
 │   ├── integra_usina_meteorologia.py
 │   └── legado/
 ├── dados/
@@ -356,22 +307,25 @@ ProjetoIC/
 │   └── processados/
 ├── testes/
 ├── relatorios/
+│   └── plano_mestre_pos_carga.md
 ├── config.exemplo.env
 ├── requirements.txt
-└── README.md
+├── README.md
+└── README.pt-BR.md
 ```
 
-Operational databases, FTP credentials, MAWS55 raw acquisitions, backups, and acquisition logs are intentionally kept outside Git tracking.
+The operational database, credentials, raw acquisitions, backups, and acquisition logs are intentionally kept outside Git tracking.
 
 ## Current Limitations
 
-- Photovoltaic historical coverage in the integrated database is still limited compared with the MAWS55 meteorological history;
-- Direct PHB communication is still under investigation;
-- KSTAR and smart microgrid data acquisition are not yet integrated into the central database;
-- Some meteorological units and sensor semantics still require documentary confirmation;
-- Several meteorological variables are stored as raw values because validated quality rules are not yet available;
-- Performance Ratio calculations are implemented, but their methodology still requires further scientific validation, particularly regarding irradiance selection and GHI versus plane-of-array irradiance;
-- The dashboard is operational but remains under active technical and analytical revision.
+- MAWS55 is the only source with automatic acquisition; its record count changes over time.
+- PHB and KSTAR still depend on manually downloaded and exported reports.
+- Detailed operational PHB reports for 2023 are unavailable; PHB power coverage starts on 2025-01-01, and interval energy coverage starts on 2025-05-20.
+- KSTAR has large data gaps in 2023.
+- The campus microgrid has not been built and has no operational data.
+- PHB Modbus/RS-485 communication and its physical topology have not been validated.
+- Performance Ratio (PR) methodology still requires scientific review, including irradiance selection and GHI versus plane-of-array irradiance.
+- Some meteorological units and sensor semantics still require documentary confirmation.
 
 ## Security
 
@@ -387,12 +341,9 @@ Operational databases, FTP credentials, MAWS55 raw acquisitions, backups, and ac
 Current development priorities include:
 
 1. Maintaining continuous MAWS55 data acquisition;
-2. Strengthening photovoltaic data acquisition and communication;
-3. Validating PHB communication options;
-4. Mapping and integrating the smart microgrid;
-5. Expanding integrated meteorological and electrical analyses;
-6. Implementing persistent alarm history;
-7. Improving data quality visualization;
-8. Validating Performance Ratio and expected generation methodologies;
-9. Testing interoperability between all data sources;
-10. Preparing for deployment and, eventually, establishing a stable public domain.
+2. Strengthening PHB and KSTAR acquisition after validating their communication interfaces;
+3. Building and mapping the campus microgrid;
+4. Reviewing Performance Ratio and expected-generation methodology;
+5. Scheduling idempotent alarm generation;
+6. Testing interoperability between all data sources;
+7. Preparing for deployment and a stable public domain.
