@@ -19,6 +19,8 @@ O sistema utiliza um banco de dados SQLite local como camada de integração ent
 
 ## Contexto da pesquisa
 
+O nome institucional é **Lames Ifes Serra**. No GitHub, o slug da organização é `Lamer-Ifes-Serra`, e o repositório é `Lamer-Ifes-Serra/ProjetoIC`.
+
 O projeto faz parte de uma atividade de Iniciação Científica no IFES Campus Serra, voltada à comunicação e à integração entre:
 
 - A usina fotovoltaica do campus;

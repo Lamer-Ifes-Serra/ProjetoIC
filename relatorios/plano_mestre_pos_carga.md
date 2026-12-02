@@ -42,7 +42,7 @@ A aquisição e a análise meteorológica estão operacionais. Os históricos PH
 | README e documentação ativa | 🟡 | README bilíngue existente; deve refletir banco versão 10, páginas novas, migrações 005 a 010 e fontes ainda manuais |
 | Credencial FTP | ⚠️ | Risco aceito temporariamente; `config.env` fora do Git e varredura de segredos limpa |
 | Descoberta automática do `config.env` | ⚠️ | Dívida técnica; usar `--config` absoluto no ambiente validado |
-| Repositório institucional | ✅ | GitHub: `Lamer-Ifes-Serra/ProjetoIC`; confirmar separadamente o nome institucional exibido ao público |
+| Organização / nome institucional | ✅ | Lames Ifes Serra; slug GitHub `Lamer-Ifes-Serra`; repositório `Lamer-Ifes-Serra/ProjetoIC` |
 
 ## Estado operacional validado em 01/12/2026
 
@@ -283,7 +283,7 @@ Regras permanentes:
    - 106.081 registros KSTAR;
    - PHB e KSTAR ainda dependentes de relatórios manuais;
    - variável `PROJETOIC_RELATORIOS_DB_PATH`.
-3. Registrar nome institucional e slug GitHub `Lamer-Ifes-Serra` sem confundir os dois.
+3. Manter a distinção entre o nome institucional Lames Ifes Serra e o slug GitHub `Lamer-Ifes-Serra`.
 4. Tratar avisos de depreciação `use_container_width` em commit separado.
 
 ## Bloco B - Fechar pendências de dados e alarmes

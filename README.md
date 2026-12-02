@@ -14,6 +14,8 @@ The microgrid has not yet been built. Automatic acquisition is currently operati
 
 ## Research Context
 
+The institutional name is **Lames Ifes Serra**. On GitHub, the organization slug is `Lamer-Ifes-Serra`, and the repository is `Lamer-Ifes-Serra/ProjetoIC`.
+
 The project is part of a scientific initiation activity at IFES Campus Serra focused on communication and integration between:
 
 - The campus photovoltaic plant;
