@@ -61,85 +61,52 @@ A principal separação arquitetural é:
 
 ## Fontes de dados
 
-### Usina fotovoltaica
+As contagens abaixo representam o snapshot operacional validado em 01/12/2026. A contagem da MAWS55 aumenta com a aquisição agendada; não é um total fixo.
 
-A usina fotovoltaica principal possui aproximadamente 140 kWp de potência instalada em módulos e 119 kW de potência nominal CA dos inversores.
+| Fonte | Registros | Aquisição |
+|---|---:|---|
+| MAWS55 | 123.834 no snapshot de 01/12/2026; quantidade crescente | FTP automático a cada 15 minutos |
+| PHB | 71.018 | Relatórios exportados manualmente |
+| KSTAR | 106.081 | Relatórios exportados manualmente |
+| Microrrede | Sem dados operacionais | Ainda não construída |
 
-O pipeline atualmente processa exportações da plataforma de monitoramento da usina e dos inversores, produzindo conjuntos de dados normalizados para o banco SQLite.
+### Usina fotovoltaica: PHB e KSTAR
 
-Limitações atuais:
+O banco operacional armazena os históricos normalizados dos inversores nas tabelas próprias `phb_leitura` e `kstar_leitura`. A PHB possui 71.018 registros e a KSTAR, 106.081. As duas fontes ainda dependem de relatórios baixados e exportados manualmente; a aquisição automática dos inversores não está operacional.
 
-- A cobertura dos dados elétricos disponíveis no banco ainda é significativamente menor que o histórico meteorológico;
-- A comunicação direta automatizada com os equipamentos PHB continua em investigação;
-- A integração Modbus/RS-485 depende da validação da topologia física, do mapa oficial de registradores e da realização de testes autorizados exclusivamente para leitura.
+Limitações de cobertura conhecidas: não há relatórios operacionais detalhados da PHB para 2023; os dados de potência PHB existem somente desde 01/01/2025 e os de energia por intervalo, desde 20/05/2025. A KSTAR tem grandes lacunas em 2023. Medições ausentes permanecem `NULL`, nunca zeros artificiais.
 
-### Estação meteorológica MAWS55
-
-A aquisição meteorológica está operacional.
-
-O pipeline oferece suporte a:
-
-- Aquisição direta via FTP;
-- Leitura de pastas locais para testes offline;
-- Layout histórico de 52 valores;
-- Layout atual de 56 valores;
-- Conversão de timestamps UTC para o horário local;
-- Aplicação de regras de qualidade;
-- Preservação dos arquivos brutos;
-- Rastreamento de ingestão por SHA-256;
-- Processamento idempotente;
-- Aquisição automática a cada 15 minutos.
-
-Os layouts de 52 e 56 valores foram validados com arquivos reais da estação.
-
-A carga histórica inicial foi validada com 122.515 registros meteorológicos antes da ativação da aquisição automática contínua. O banco operacional continua sendo atualizado automaticamente.
-
-Consulte [`relatorios/aquisicao_maws55.md`](relatorios/aquisicao_maws55.md) para obter detalhes operacionais.
+A comunicação direta da PHB por Modbus/RS-485 ainda não foi validada. São necessários a validação da topologia física, o mapa oficial de registradores e testes autorizados somente para leitura.
 
 ### Microrrede inteligente
 
-A integração da microrrede ainda não está concluída.
-
-A investigação atual inclui:
-
-- Equipamentos KSTAR e disponibilidade de dados;
-- Interfaces locais de comunicação;
-- Possibilidades de comunicação RS-485/Modbus;
-- Acesso ao datalogger;
-- Requisitos para integração ao banco de dados e ao dashboard.
+A microrrede do campus ainda não foi construída e não possui dados operacionais. O histórico KSTAR é armazenado como uma fonte separada de inversor e não significa que a microrrede esteja integrada. A arquitetura física, as medições e o método de aquisição ainda precisam ser definidos.
 
 Consulte [`relatorios/investigacao_comunicacao_atividade2.md`](relatorios/investigacao_comunicacao_atividade2.md).
 
 ## Banco de dados e migrações
 
-O projeto utiliza SQLite.
+O projeto utiliza SQLite. O banco operacional local é `dados/leituras.db`, ignorado pelo Git.
 
-O banco de dados operacional está localizado em:
+- Versão operacional: **10**.
+- Migrações disponíveis: **001 a 010**, em `app/migracoes/`.
+- A próxima migração estrutural deve ser **011 ou posterior**.
+- Uma migração já aplicada nunca deve ser editada; novas estruturas entram em uma nova migração.
 
-```text
-dados/leituras.db
-```
+Principais tabelas e views:
 
-Esse arquivo é armazenado localmente e ignorado pelo Git.
+- `leitura_15min`: dados da usina fotovoltaica;
+- `meteorologia_15min`: medições MAWS55 e indicadores de qualidade;
+- `phb_leitura`: histórico normalizado da PHB;
+- `kstar_leitura`: histórico normalizado da KSTAR;
+- `historico_alarmes`: eventos persistentes de alarmes;
+- `vw_phb_resumo_diario`: resumo diário PHB;
+- `vw_kstar_resumo_diario`: resumo diário KSTAR;
+- `vw_kstar_15min`: dados KSTAR em resolução de 15 minutos;
+- `vw_leitura_completa`: view integrada usada nas análises;
+- `ingestao_arquivos`: diário de ingestão e diagnósticos.
 
-A estrutura do banco é criada e evoluída por meio de migrações versionadas em:
-
-```text
-app/migracoes/
-```
-
-Migrações já aplicadas não devem ser editadas. Alterações estruturais devem ser realizadas por meio de uma nova migração.
-
-Principais estruturas:
-
-- `leitura_15min`: Dados fotovoltaicos e dos inversores agregados em intervalos de 15 minutos;
-- `meteorologia_15min`: 56 variáveis meteorológicas da MAWS55, acompanhadas de indicadores de qualidade;
-- `vw_leitura_completa`: View utilizada em análises que combinam dados elétricos e meteorológicos;
-- `ingestao_arquivos`: Registro de ingestão contendo identificação dos arquivos, hashes, status de processamento e informações de diagnóstico;
-- `resumo_diario`: Indicadores diários;
-- Tabelas de histórico anual da usina e dos inversores.
-
-Medições ausentes são representadas como `NULL`, e não como zeros artificiais.
+Medições ausentes são representadas como `NULL`, não como zeros artificiais.
 
 ## Aquisição da MAWS55
 
@@ -217,27 +184,15 @@ Consulte [`relatorios/dicionario_meteorologia.md`](relatorios/dicionario_meteoro
 
 ## Dashboard
 
-O dashboard Streamlit pode ser iniciado com:
+Inicie o dashboard Streamlit com:
 
 ```powershell
 streamlit run app/dashboard.py
 ```
 
-O dashboard já foi executado com sucesso.
+O dashboard inclui as páginas **Meteorologia**, **Histórico PHB**, **Histórico KSTAR** e **Histórico de Alarmes**, além das páginas existentes de visão geral e análise da usina.
 
-Atualmente, existem áreas para:
-
-- Visão geral;
-- Geração fotovoltaica;
-- Comparação entre inversores;
-- Histórico anual;
-- Qualidade dos dados;
-- Meteorologia versus geração;
-- Alertas e diagnósticos.
-
-O dashboard continua em evolução. A interface meteorológica será ampliada para utilizar todo o histórico de `meteorologia_15min`, independentemente da disponibilidade dos dados elétricos.
-
-A integração da microrrede e a implementação de um histórico persistente de alarmes também fazem parte da evolução planejada.
+O snapshot validado do histórico de alarmes tem 106 eventos: 103 meteorológicos, 2 PHB e 1 KSTAR. A geração é idempotente, mas o agendamento periódico do gerador ainda está pendente.
 
 ## Instalação
 
@@ -249,28 +204,15 @@ python -m pip install -r requirements.txt
 
 ## Configuração
 
-Copie:
+Copie `config.exemplo.env` para `config.env` e configure localmente o acesso FTP necessário. Nunca versione `config.env` nem registre credenciais na documentação.
 
-```text
-config.exemplo.env
+Para apontar as consultas de relatórios para outro banco SQLite, defina:
+
+```powershell
+$env:PROJETOIC_RELATORIOS_DB_PATH = "C:\caminho\para\leituras.db"
 ```
 
-para:
-
-```text
-config.env
-```
-
-e configure localmente o acesso FTP.
-
-Não armazene credenciais em:
-
-- Código-fonte;
-- Arquivos README;
-- Relatórios;
-- Commits;
-- Capturas de tela;
-- Logs.
+Use um caminho adequado ao seu ambiente. Se a variável não for definida, a aplicação utiliza o caminho padrão documentado no código.
 
 ## Uso
 
@@ -333,16 +275,28 @@ Alguns testes de comparação com arquivos XLSX de referência são ignorados qu
 ```text
 ProjetoIC/
 ├── app/
+│   ├── alarmes.py
 │   ├── banco.py
 │   ├── consultas.py
 │   ├── catalogo_meteorologia.py
 │   ├── dashboard.py
 │   ├── performance_ratio.py
 │   └── migracoes/
+│       ├── 001_base.sql
+│       ├── 002_meteorologia_15min.sql
+│       ├── 003_meteorologia_valores_legados.sql
+│       ├── 004_ingestao_arquivos.sql
+│       ├── 005_relatorios_inversores.sql
+│       ├── 006_views_relatorios_inversores.sql
+│       ├── 007_modo_inferido_kstar.sql
+│       ├── 008_historico_alarmes.sql
+│       ├── 009_deduplicacao_historico_alarmes.sql
+│       └── 010_temperatura_phb.sql
 ├── pipeline/
 │   ├── aquisicao/
 │   ├── aquisicao_maws55.py
 │   ├── carrega_banco.py
+│   ├── carrega_relatorios_inversores.py
 │   ├── integra_usina_meteorologia.py
 │   └── legado/
 ├── dados/
@@ -351,23 +305,25 @@ ProjetoIC/
 │   └── processados/
 ├── testes/
 ├── relatorios/
+│   └── plano_mestre_pos_carga.md
 ├── config.exemplo.env
 ├── requirements.txt
 ├── README.md
 └── README.pt-BR.md
 ```
 
-O banco de dados operacional, as credenciais, as aquisições brutas da MAWS55, os backups e os logs não fazem parte do versionamento normal.
+O banco operacional, as credenciais, as aquisições brutas, os backups e os logs são mantidos fora do versionamento do Git.
 
 ## Limitações atuais
 
-- A cobertura histórica dos dados elétricos ainda é limitada em relação ao histórico meteorológico;
-- A comunicação direta com os equipamentos PHB continua em investigação;
-- Os equipamentos KSTAR e a microrrede ainda não estão integrados ao banco de dados central;
-- Algumas unidades e definições semânticas dos sensores meteorológicos ainda dependem de confirmação documental;
-- Algumas variáveis meteorológicas permanecem como dados brutos por não possuírem regras de qualidade validadas;
-- Os cálculos de Performance Ratio já estão implementados, mas a metodologia ainda necessita de validação científica adicional, especialmente quanto à seleção da irradiância e à utilização de GHI versus irradiância no plano dos módulos;
-- O dashboard está operacional, mas continua em revisão técnica e analítica.
+- Somente a MAWS55 possui aquisição automática; sua contagem de registros muda com o tempo.
+- PHB e KSTAR ainda dependem de relatórios baixados e exportados manualmente.
+- Não há relatórios operacionais detalhados da PHB para 2023; a cobertura de potência PHB começa em 01/01/2025 e a de energia por intervalo em 20/05/2025.
+- A KSTAR tem grandes lacunas em 2023.
+- A microrrede do campus ainda não foi construída e não possui dados operacionais.
+- A comunicação PHB por Modbus/RS-485 e a topologia física ainda não foram validadas.
+- A metodologia de Performance Ratio (PR) ainda precisa de revisão científica, inclusive quanto à seleção de irradiância e GHI versus irradiância no plano dos módulos.
+- Algumas unidades e definições semânticas dos sensores meteorológicos ainda dependem de confirmação documental.
 
 ## Segurança
 
@@ -382,13 +338,10 @@ O banco de dados operacional, as credenciais, as aquisições brutas da MAWS55, 
 
 As prioridades atuais de desenvolvimento incluem:
 
-1. Manter a aquisição contínua de dados da MAWS55;
-2. Fortalecer a aquisição e a comunicação dos dados fotovoltaicos;
-3. Validar as possibilidades de comunicação com os equipamentos PHB;
-4. Mapear e integrar a microrrede inteligente;
-5. Ampliar as análises integradas entre meteorologia e geração;
-6. Implementar um histórico persistente de alarmes;
-7. Aprimorar a visualização da qualidade dos dados;
-8. Validar as metodologias de Performance Ratio e de estimativa da geração esperada;
-9. Testar a interoperabilidade entre todas as fontes de dados;
-10. Preparar a implantação e, posteriormente, estabelecer um domínio público estável.
+1. Manter a aquisição contínua da MAWS55;
+2. Fortalecer a aquisição PHB e KSTAR após validar suas interfaces de comunicação;
+3. Construir e mapear a microrrede do campus;
+4. Revisar a metodologia de Performance Ratio e da geração esperada;
+5. Agendar a geração idempotente de alarmes;
+6. Testar a interoperabilidade entre todas as fontes de dados;
+7. Preparar a implantação e um domínio público estável.
