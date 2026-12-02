@@ -29,12 +29,12 @@ A aquisição e a análise meteorológica estão operacionais. Os históricos PH
 |---|---:|---|
 | Carga histórica MAWS55 | ✅ | Histórico carregado diretamente do FTP; aquisição continua ampliando a cobertura |
 | Aquisição FTP MAWS55 | ✅ | Layouts de 52 e 56 valores; idempotente, retomável e agendada a cada 15 minutos |
-| Lacunas da estação | ✅ | Reais e não preenchidas; contagem depende do snapshot. Em 01/12/2026 havia 103 lacunas |
+| Lacunas da estação | ✅ | Reais e não preenchidas; contagem depende do snapshot. Em 02/12/2026 havia 104 lacunas |
 | Banco e migrações 001 a 010 | ✅ | Versão: 10 no banco operacional; migração aplicada nunca é alterada; a 010 corrigiu aditivamente `temperatura_c` da PHB |
 | Banco operacional fora do Git | ✅ | `dados/leituras.db` é local e ignorado; schema e migrações são versionados |
 | PHB no banco | ✅ | 71.018 registros; 33.552 com `temperatura_c`; origem ainda manual por relatórios exportados |
 | KSTAR no banco | ✅ | 106.081 registros; origem ainda manual por relatórios exportados |
-| Histórico de alarmes | ✅ | 106 eventos no snapshot operacional: 103 meteorológicos, 2 PHB e 1 KSTAR; geração idempotente ainda não agendada |
+| Histórico de alarmes | ✅ | 107 eventos no snapshot de 02/12/2026: 104 meteorológicos, 2 PHB e 1 KSTAR; CLI idempotente e tarefa diária ativa às 00:30 |
 | Dashboard | ✅ | Páginas originais mais Meteorologia, Histórico PHB, Histórico KSTAR e Histórico de Alarmes validadas no banco real |
 | Usina x meteorologia e PR | 🟡 | Código existente; metodologia científica ainda precisa de revisão |
 | Modbus PHB | ⬜ | Sem conversor/teste físico; mapa oficial e topologia RS-485 pendentes |
@@ -57,6 +57,15 @@ A aquisição e a análise meteorológica estão operacionais. Os históricos PH
 | Integridade SQLite | `ok` |
 | Aquisição MAWS55 | habilitada; última execução validada com resultado 0 |
 | Backup pré-carga | `C:\dev\leituras_antes_carga_20261201_143655.db` |
+
+## Geração diária de alarmes — validada em 02/12/2026
+
+- Tarefa `GeracaoAlarmesProjetoIC`: habilitada para execução diária às 00:30, com usuário `katin`, logon interativo, privilégio limitado e política `IgnoreNew`.
+- Log: `C:\dev\logs\geracao_alarmes.log`.
+- Wrapper e teste manual: código de saída 0; `inseridos=0`.
+- Teste disparado pelo Agendador: `LastTaskResult=0`; próxima execução em 03/12/2026 às 00:30.
+- Snapshot operacional: 123.859 registros meteorológicos e 107 alarmes (104 meteorologia, 2 PHB, 1 KSTAR); `PRAGMA integrity_check=ok`.
+- `AquisicaoMAWS55` permaneceu habilitada e `Ready`.
 
 ## Arquitetura operacional atual
 
@@ -240,7 +249,7 @@ Também faltam cadastro formal dos ativos, identificação física de INV01-INV0
 | 4. Documentação | 8 | ✅ | README bilíngue e documentação meteorológica atualizada |
 | 5. Executar o que já existe | 5, 7 | ✅ | dashboard validado e erros de cobertura corrigidos |
 | 6. Meteorologia no dashboard | 3, 5 | ✅ | consultas independentes, escalas, vento circular, precipitação acumulada, lacunas e diário |
-| 7. Histórico de alarmes | 3, 5 | ✅ | ativo no banco real; 106 alarmes no snapshot; falta agendamento periódico e critérios adicionais |
+| 7. Histórico de alarmes | 3, 5 | ✅ | ativo no banco real; 107 alarmes no snapshot de 02/12; CLI e agendamento diário ativos; critérios adicionais pendentes |
 | 8. Usina e comunicação | 2, 4 | 🟡 preparação | aquisição automática bloqueada por topologia, mapa oficial, conversor e autorização |
 | 9. Microrrede | 2, 3, 4 | ⬜ | KSTAR histórico integrado; aquisição automática e microrrede física pendentes |
 | 10. Integração científica | 6 | 🟡 | pode avançar com dados históricos de 2025 em diante; faltam revisão de PR, POA, pvlib e geração esperada |
@@ -288,8 +297,8 @@ Regras permanentes:
 
 ## Bloco B - Fechar pendências de dados e alarmes
 
-1. Criar uma CLI explícita para geração de alarmes.
-2. Agendar geração idempotente, sem bloquear a MAWS55.
+1. ✅ CLI explícita para geração de alarmes implementada e mesclada.
+2. ✅ Geração idempotente agendada diariamente às 00:30; sem alterar a tarefa MAWS55.
 3. Manter `modo_inferido` como indicador de qualidade, salvo critério posterior.
 4. Não gerar `offline_provavel` enquanto a aquisição KSTAR for manual.
 5. Não gerar `inversores_ativos_3` como falha antes de confirmar seu significado.
@@ -373,7 +382,7 @@ Depois da construção:
 
 1. Confirmar este Plano Mestre e sua fonte única na `main`.
 2. Atualizar os READMEs para o estado operacional da versão 10.
-3. Criar CLI e agendamento idempotente dos alarmes.
+3. Definir formalmente que `modo_inferido` permanece indicador de qualidade, e não alarme automático.
 4. Fechar os critérios pendentes de alarmes e qualidade.
 5. Investigar diferenças dos relatórios e materiais adicionais do ZIP.
 6. Criar cadastro lógico dos ativos e contrato das futuras fontes.
