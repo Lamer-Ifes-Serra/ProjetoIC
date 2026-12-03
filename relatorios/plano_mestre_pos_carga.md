@@ -34,7 +34,7 @@ A aquisição e a análise meteorológica estão operacionais. Os históricos PH
 | Banco operacional fora do Git | ✅ | `dados/leituras.db` é local e ignorado; schema e migrações são versionados |
 | PHB no banco | ✅ | 71.018 registros; 33.552 com `temperatura_c`; origem ainda manual por relatórios exportados |
 | KSTAR no banco | ✅ | 106.081 registros; origem ainda manual por relatórios exportados |
-| Histórico de alarmes | ✅ | 107 eventos no snapshot de 02/12/2026: 104 meteorológicos, 2 PHB e 1 KSTAR; CLI idempotente e tarefa diária ativa às 00:30 |
+| Histórico de alarmes | 🟡 | 107 eventos no snapshot de 02/12/2026: 104 meteorológicos, 2 PHB e 1 KSTAR; CLI idempotente; primeira execução natural da tarefa diária ainda não confirmada |
 | Dashboard | ✅ | Páginas originais mais Meteorologia, Histórico PHB, Histórico KSTAR e Histórico de Alarmes validadas no banco real |
 | Usina x meteorologia e PR | 🟡 | Código existente; metodologia científica ainda precisa de revisão |
 | Modbus PHB | ⬜ | Sem conversor/teste físico; mapa oficial e topologia RS-485 pendentes |
@@ -58,12 +58,29 @@ A aquisição e a análise meteorológica estão operacionais. Os históricos PH
 | Aquisição MAWS55 | habilitada; última execução validada com resultado 0 |
 | Backup pré-carga | `C:\dev\leituras_antes_carga_20261201_143655.db` |
 
-## Geração diária de alarmes — validada em 02/12/2026
+### Validação do agendamento dos alarmes
 
-- Tarefa `GeracaoAlarmesProjetoIC`: habilitada para execução diária às 00:30, com usuário `katin`, logon interativo, privilégio limitado e política `IgnoreNew`.
-- Log: `C:\dev\logs\geracao_alarmes.log`.
-- Wrapper e teste manual: código de saída 0; `inseridos=0`.
-- Teste disparado pelo Agendador: `LastTaskResult=0`; próxima execução em 03/12/2026 às 00:30.
+A tarefa `GeracaoAlarmesProjetoIC` foi validada por execução manual e por acionamento manual no Agendador, ambos com código de saída 0.
+
+A primeira execução natural prevista para 03/12/2026 às 00:30 não foi confirmada:
+
+- `LastRunTime`: 02/12/2026 15:14:24;
+- `LastTaskResult`: 0, referente à execução manual anterior;
+- `NextRunTime`: 04/12/2026 00:30;
+- o log consultado não contém execução em 03/12/2026 às 00:30.
+
+O Windows estava iniciado desde 12/11/2026 às 16:42. O canal operacional do Agendador estava habilitado, mas não apresentou eventos da tarefa no intervalo investigado.
+
+A causa permanece indeterminada. Condições que podem ter contribuído, mas não foram comprovadas:
+
+- `LogonType = InteractiveToken`;
+- `WakeToRun = False`;
+- suspensão do computador;
+- restrições de execução em bateria.
+
+A tarefa não foi alterada. A próxima execução natural deve ser observada antes de considerar o agendamento validado de ponta a ponta.
+
+- Log operacional: `C:\dev\logs\geracao_alarmes.log`.
 - Snapshot operacional: 123.859 registros meteorológicos e 107 alarmes (104 meteorologia, 2 PHB, 1 KSTAR); `PRAGMA integrity_check=ok`.
 - `AquisicaoMAWS55` permaneceu habilitada e `Ready`.
 
