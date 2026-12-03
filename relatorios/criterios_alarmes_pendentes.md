@@ -1,6 +1,6 @@
 # Critérios pendentes de alarmes e qualidade
 
-**Análise:** 02/12/2026, snapshot operacional validado em modo somente leitura.
+**Análise:** snapshot operacional validado em modo somente leitura; análise PHB atualizada em 03/12/2026.
 **Banco:** versão 10; `PRAGMA integrity_check=ok`.
 
 ## Objetivo
@@ -50,16 +50,33 @@ Ausência de relatório, valor `NULL`, valor zero e falha do equipamento não s�
 ## 4. `energia_diverge_da_potencia`
 
 - **Fonte:** `phb_leitura`.
-- **Amostras com potência e energia:** 26.795.
-- **Intervalos comparáveis:** 26.268 após aceitar deltas entre 1 e 30 minutos. Todos os intervalos aceitos neste snapshot foram de 15 minutos.
-- **Método:** ordenar por `ts_utc`, calcular a potência média pelo trapézio entre a linha atual e a seguinte, integrar pelo delta real e comparar com `energia_intervalo_kwh`.
-- **Erro absoluto:** mediana de **0,492 kWh**, P90 de 1,742 kWh, P95 de 2,589 kWh, P99 de 4,725 kWh e máximo de 18,681 kWh.
-- **Erro relativo:** calculado em 24.788 casos com energia estimada de pelo menos 0,05 kWh; mediana de **8,33%**, P90 de 39,88%, P95 de 59,98%, P99 de 100% e máximo de 161,65%.
-- **Casos atualmente marcados:** 93 linhas, em 29 e 30/06/2025 (46 e 47 linhas, respectivamente). As maiores divergências observadas estão nesses arquivos e já estão marcadas pelo normalizador.
-- **Classificação atual:** aviso apenas para as linhas já marcadas.
-- **Decisão provisória:** preservar os marcadores e eventos existentes; não aplicar um limiar novo.
-- **Limitações:** a energia pode se referir a uma janela diferente da potência usada na integração; potência instantânea versus média, arredondamento, limites de intervalo e granularidade do portal podem produzir diferenças. A distribuição observada não basta para estabelecer sozinha uma tolerância operacional.
-- **Critério futuro:** confirmar a semântica e o alinhamento temporal do portal, revisar a distribuição por período/arquivo e só então propor uma regra reproduzível. Nenhum limiar percentual foi escolhido nesta etapa.
+- **Escopo:** análise somente leitura dos dados PHB com `ts_local >= '2025-05-20 00:00:00'`, executada em 03/12/2026.
+
+### Resultado quantitativo da análise PHB
+
+Foram encontrados:
+
+- 26.795 registros com potência e energia;
+- 26.268 intervalos comparáveis;
+- todos os intervalos comparáveis com 15 minutos;
+- mediana do erro absoluto de **0,49 kWh**;
+- P90 do erro absoluto de **1,74 kWh**.
+
+A comparação da energia registrada com a integral trapezoidal da potência no intervalo seguinte e no intervalo anterior produziu resultados semelhantes (medianas de 0,492 kWh e 0,491 kWh; P90 de 1,742 kWh em ambos os alinhamentos).
+
+Os 93 registros de qualidade já marcados concentram-se em 29 e 30/06/2025 (46 e 47 registros). Nas somas dos intervalos comparáveis capturados nesses dois dias, a diferença entre energia observada e energia estimada pela integração da potência foi de aproximadamente **79,7%** em cada dia. Essas somas usam os intervalos comparáveis disponíveis, não representam a produção diária completa.
+
+Nos outros 525 dias com intervalos comparáveis, a diferença diária absoluta teve mediana de **0,03%** e P95 de **0,61%**. Para referência, o P95 incluindo todos os 527 dias é 0,62%; a diferença decorre da exclusão dos dois dias anômalos ao calcular “nos demais dias”.
+
+### Decisão
+
+Os resultados sustentam manter as marcações e os dois alarmes PHB existentes, referentes a 29 e 30/06/2025. Não será criado um novo limiar automático neste momento.
+
+A semântica temporal de `energia_intervalo_kwh` ainda precisa ser confirmada: o valor pode representar o intervalo anterior, o seguinte ou uma janela calculada internamente pelo portal. Nenhum percentual fixo será adotado sem essa confirmação.
+
+- **Classificação atual:** aviso validado para os casos existentes.
+- **Limitações:** potência instantânea versus média, arredondamento, limites de intervalo e granularidade do portal podem produzir diferenças. A análise não define por si só uma tolerância operacional.
+- **Critério futuro:** confirmar a semântica e o alinhamento temporal do portal antes de ampliar automaticamente a marcação ou propor uma regra reproduzível.
 
 ## 5. Decisões consolidadas
 
@@ -72,7 +89,7 @@ Ausência de relatório, valor `NULL`, valor zero e falha do equipamento não s�
 
 ## Método, escopo e reavaliação
 
-As consultas foram executadas contra uma conexão SQLite `mode=ro`. A análise de potência usou a regra do trapézio e deltas entre 1 e 30 minutos, sem alterar os dados de origem. O script reprodutível ficou fora do repositório, em `C:\dev\analise_criterios_alarmes.py`.
+As consultas foram executadas contra uma conexão SQLite `mode=ro`. A análise PHB usou a regra do trapézio, comparando alinhamentos anterior e seguinte em intervalos de 15 minutos, sem alterar os dados de origem. O script reprodutível ficou fora do repositório, em `C:\dev\analise_energia_phb_pos_2025-05-20.py`.
 
 Não houve geração de alarmes nesta etapa. Não foram alterados `app/alarmes.py`, `phb_leitura`, `kstar_leitura` ou `meteorologia_15min`.
 
