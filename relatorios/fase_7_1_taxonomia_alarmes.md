@@ -176,6 +176,6 @@ A validação com o ZIP normalizado e timestamps meteorológicos reais foi feita
 | `modo_inferido` | Indicador de qualidade; 34.816/106.081 registros KSTAR (32,82%) no snapshot analisado | Não gera alarme; a inferência não comprova falha e a semântica dos códigos numéricos requer confirmação. |
 | `offline_provavel` | Reservado; KSTAR ainda depende de relatórios manuais | Não gerar pela ausência de arquivos ou registros. Requer aquisição automática e frequência/tolerância conhecidas. |
 | `inversores_ativos_3` | Em investigação; 10.334 linhas no snapshot atual | Não gerar sem confirmar semântica; reconciliação pendente entre 8.516 anteriormente informadas e 10.334 reproduzidas. |
-| `energia_diverge_da_potencia` | Aviso existente; 93 linhas marcadas em 29 e 30/06/2025 | Preservar as marcações atuais. Não escolher novo limiar antes de validar distribuição e alinhamento temporal. |
+| `energia_diverge_da_potencia` | aviso validado para os casos existentes | Manter os eventos de 29 e 30/06/2025; não ampliar automaticamente até confirmar a semântica temporal da energia. |
 
 Os critérios quantitativos, limitações do método e distribuições observadas estão em [`criterios_alarmes_pendentes.md`](criterios_alarmes_pendentes.md). Nesta etapa, nenhum gerador foi alterado nem novos alarmes foram criados.
