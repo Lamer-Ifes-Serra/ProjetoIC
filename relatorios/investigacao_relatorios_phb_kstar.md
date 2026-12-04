@@ -179,3 +179,104 @@ parcial na série local, pois não há registros em 29/06.
 
 Nenhum CSV de dados, registro do banco ou código foi alterado. As planilhas
 foram lidas em memória, sem execução de macros ou salvamento.
+
+## KSTAR: cobertura, lacunas e comparação de julho/2026
+
+### ZIP diário de 2025
+
+O ZIP contém 364 planilhas diárias distribuídas pelos doze meses de 2025, mas
+isso não significa cobertura de todos os dias. Falta o arquivo nomeado para
+2025-10-01. Além disso, sete planilhas têm conteúdo de outra data:
+
+| Data no nome | Data nos registros | Linhas |
+|---|---|---:|
+| 2025-01-04 | 2025-01-05 | 148 |
+| 2025-01-29 | 2025-02-01 | 161 |
+| 2025-06-17 | 2025-06-18 | 131 |
+| 2025-06-29 | 2025-06-30 | 4 |
+| 2025-09-01 | 2025-09-02 | 123 |
+| 2025-09-08 | 2025-09-09 | 143 |
+| 2025-09-12 | 2025-09-13 | 139 |
+
+As 849 linhas dessas sete planilhas são duplicatas exatas, por timestamp e
+valores, de linhas em outros arquivos; não há conflitos entre os duplicados.
+O ZIP soma 49.903 linhas, das quais 49.054 timestamps são únicos. O CSV
+normalizado contém esses 49.054 registros únicos. Para os registros mantidos,
+os campos de medição comparados coincidem com a fonte; `hora_corrigida` indica
+o ajuste de horário aplicado: 20.658 linhas foram deslocadas em três horas em
+relação à coluna UTC-3 da planilha, e 28.396 não foram deslocadas.
+
+Os oito dias civis sem registros no CSV são 2025-01-04, 2025-01-29, 2025-06-17,
+2025-06-29, 2025-09-01, 2025-09-08, 2025-09-12 e 2025-10-01. Para os sete
+primeiros, o arquivo disponível tem conteúdo duplicado de outro dia; para
+2025-10-01, não há arquivo com esse nome. O conjunto de dias com conteúdo nos
+arquivos coincide com o conjunto do CSV: não foi encontrada perda adicional
+de dias entre essa fonte e a normalização.
+
+Como indicador descritivo, considerando lacuna intradiária um intervalo maior
+que 15 minutos entre leituras no mesmo dia, foram observadas 579 lacunas em
+198 dias de 2025, com máximo de 387,7 minutos. A cadência da fonte é irregular;
+esse limite não prova, por si só, que faltou uma leitura esperada.
+
+### ZIP diário de 2026
+
+O ZIP contém 288 planilhas diárias, de janeiro a outubro, e não contém arquivos
+posteriores a 2026-10-30. Duas datas no nome não correspondem ao conteúdo:
+`2026-02-21` contém registros de 2026-02-23, e `2026-03-20` contém registros
+de 2026-03-27. As ausências de dias completos no CSV, dentro do intervalo
+coberto, são 2026-02-21 e 22; 2026-03-20 a 26; 2026-05-24, 25 e 31;
+2026-06-20; 2026-08-01; e 2026-09-17. Esses dias também não têm conteúdo
+correspondente nos arquivos diários disponíveis.
+
+As 22.502 linhas do CSV correspondem às 22.502 linhas dos arquivos diários.
+As datas com conteúdo na fonte e no CSV coincidem. Os campos numéricos
+comparados também coincidem. O modo coincide após considerar a tradução
+observada de `0` para `STANDBY` e `1` para `NORMAL`; os rótulos textuais,
+incluindo 17 ocorrências de `CHECKING`, já coincidem. Em 17.561 linhas
+`hora_corrigida` aplica deslocamento de três horas em relação à coluna UTC-3;
+nas outras 4.941, o horário local permanece igual ao da planilha.
+
+Dentro do mesmo dia, usando o mesmo critério de intervalo maior que 15 minutos,
+foram observadas 970 lacunas em 230 dias, com máximo de 529,1 minutos. Como em
+2025, a amostragem irregular não permite classificar automaticamente cada
+intervalo como perda de uma leitura.
+
+O último arquivo disponível cobre 2026-10-30, das 04:45 às 07:30. O CSV e o
+banco também terminam em 2026-10-30 07:30. Como não há arquivos fonte
+posteriores no ZIP e o registro mais recente coincide, a ausência após esse
+horário é compatível com o limite da fonte disponível; não há evidência nesta
+comparação de truncamento adicional pelo processo de normalização. O dia
+2026-10-31 e os meses de novembro e dezembro também não estão no ZIP.
+
+### Consolidado KSTAR de julho/2026 versus banco
+
+O consolidado
+`2026/07 - Julho 2026/CONCATENADO_GERA_SOLAR_KSTAR.xlsx` foi lido em memória,
+sem extração ou salvamento. Tem uma aba, 1.037 linhas de dados, leituras nos
+31 dias de julho, timestamps locais de 2026-07-01 06:15 a 2026-07-31 17:15
+e nenhuma fórmula.
+
+| Verificação | Resultado |
+|---|---|
+| Registros no consolidado e em `kstar_leitura` | 1.037 / 1.037 |
+| Timestamps exclusivos de qualquer lado | Nenhum |
+| Timestamps, UTC, PV1–PV3, potência, modo e energias por linha | Coincidem |
+| Modos no arquivo | `0`: 140 (`STANDBY`); `1`: 897 (`NORMAL`) |
+| Soma de `Energy (kwh)` (energia por intervalo) | 202,38 kWh em ambos |
+| `Total energy(kWh)` acumulada, primeira / última leitura | 29.680 / 29.957 kWh em ambos |
+
+O campo `Total energy(kWh)` é acumulado, não deve ser somado linha a linha. A
+variação entre a primeira e a última leitura é 277 kWh, diferente da soma de
+202,38 kWh da coluna de energia por intervalo. Cada coluna coincide
+individualmente entre planilha e banco, mas a relação semântica entre essas
+duas métricas não foi estabelecida nesta comparação; não se deve usar essa
+diferença como evidência de divergência entre as fontes.
+
+### Decisão
+
+A igualdade do consolidado KSTAR de julho/2026 com `kstar_leitura` foi
+reproduzida. Para os arquivos diários, as datas ausentes e os conteúdos com
+data divergente estão presentes na própria fonte disponível; não há evidência
+de linhas únicas descartadas pela normalização neste recorte. A cobertura após
+2026-10-30 permanece indisponível no ZIP examinado. Nenhum CSV, dado ou registro
+do banco foi alterado.
