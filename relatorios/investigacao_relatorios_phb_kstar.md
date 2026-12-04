@@ -400,3 +400,115 @@ fonte para confirmá-la.
 - nenhum nome oficial é atribuído aos códigos ou rótulos sem documentação KSTAR;
 - a aquisição futura deve preservar o valor original, o valor normalizado e o
   marcador de inferência.
+
+## Matriz final de achados e decisões
+
+| Achado | Evidência reproduzida | Classificação | Decisão |
+|---|---|---|---|
+| CSV PHB e banco operacional | 71.018 registros; contagens e timestamps comparados coerentes | Validado | Nenhuma correção |
+| `inversores_ativos = 3` | 10.334 registros no CSV e no banco | Indicador para investigação | Não gerar alarme automático |
+| `inversores_total = 3` | 10.958 registros; acompanha o denominador de `modo_texto` | Semântica oficial não confirmada | Preservar e documentar |
+| Diferença líquida de 624 | Resultado da sobreposição entre 2.821 casos com `total=3, ativos≠3` e 2.197 casos `3/4` | Explicada | Não representa perda de dados |
+| Casos `3/4` | 2.197 registros | Indicador para investigação | Não atribuir automaticamente ao INV04 |
+| Casos `3/3` | 8.137 registros, inclusive com potência próxima de 102 kW | Comportamento observado | Não interpretar como baixa geração |
+| Casos históricos `0/3` | 2.442 registros anteriores a 2025 armazenados como `NULL/3`, com potência e energia ausentes | Transformação deliberada | Manter `NULL`, sem tratar como zero operacional |
+| Consolidados PHB x banco | Igualdade linha a linha em outubro/2025, março/2026, junho/2026 e julho/2026 | Validado | Nenhuma correção |
+| Outubro/2025 PHB | 1.651 registros e 16.767,5 kWh iguais na planilha e no banco | Validado | Nenhuma correção |
+| Março/2026 PHB | 1.608 registros e 18.091,1 kWh iguais na planilha e no banco | Validado | Nenhuma correção |
+| Junho/2026 PHB | 1.378 registros e 13.146,5 kWh iguais; ausência de 29/06 na fonte e no banco | Cobertura parcial | Documentar; não preencher |
+| Julho/2026 PHB | 1.485 registros e 15.319,8 kWh iguais na planilha e no banco | Validado | Nenhuma correção |
+| Diferenças históricas contra o portal | Consolidados não contêm os totais mensais oficiais exibidos pelo portal | Pendente de evidência específica | Recuperar captura ou exportação contendo o total oficial |
+| PHB: energia x potência | 29 e 30/06/2025 apresentam diferença diária aproximada de 79,7%; demais 525 dias têm mediana de 0,03% e P95 de 0,61% | Casos existentes validados | Manter 2 alarmes; não criar novo limiar |
+| Pacote KSTAR de 2025 | Contém os 12 meses civis; oito dias sem registros no CSV | Cobertura parcial | Documentar; não preencher |
+| Arquivos KSTAR com conteúdo de outro dia | Sete arquivos e 849 linhas duplicadas exatas, sem conflitos | Normalização correta | Manter deduplicação |
+| KSTAR em 2026 | Fonte e CSV terminam no mesmo timestamp de 30/10/2026 | Ausência na fonte | Não inferir equipamento offline |
+| Julho/2026 KSTAR | 1.037 registros do consolidado correspondem ao banco linha a linha | Validado | Nenhuma correção |
+| Energia KSTAR de julho/2026 | Soma por intervalo de 202,38 kWh e variação do contador de 277 kWh | Semântica pendente | Não corrigir sem documentação oficial |
+| Lacunas intradiárias KSTAR | Fonte possui amostragem irregular e granularidade mista | Não classificável automaticamente | Não gerar alarme de perda |
+| `modo_inferido` | 34.816 registros, equivalentes a 32,82%; regra original não localizada | Indicador de qualidade | Não recalcular nem gerar alarme |
+| Rótulo armazenado `NORMAL` | Código original 1; potência positiva em 98,79% dos casos | Comportamento observado | Não atribuir significado oficial adicional |
+| Rótulo armazenado `STANDBY` | Código original 0; potência positiva em 75,26% dos casos | Semântica questionável | Preservar o valor original e não reinterpretar |
+| Script gerador de `modo_inferido` | Não localizado no repositório ou nos materiais examinados | Pendência de rastreabilidade | Recuperar versão histórica ou documentação reproduzível |
+| UTC divergente | 134 arquivos: 61 PHB e 73 KSTAR | Correção reproduzida pelo normalizador | Preservar marcação de qualidade |
+| Conteúdo de outro dia | 15 arquivos no pacote `_v2` | Correção reproduzida pelo conteúdo | Preservar rastreabilidade |
+| Leituras repetidas | 203 PHB e 1.169 KSTAR unificadas; zero conflitos de valores | Deduplicação validada | Manter regra atual |
+| PNG, PDF, XLSX e tarifas | Não estão no pacote normalizado `_v2`; existem materiais externos separados | Fonte externa | Inventariar sem misturar ao pacote normalizado |
+
+## Classificação das ações
+
+### Nenhuma correção necessária
+
+Não foram encontradas evidências que justifiquem alteração em:
+
+- `normalizado_phb.csv`;
+- `normalizado_kstar.csv`;
+- `phb_leitura`;
+- `kstar_leitura`;
+- carregador PHB/KSTAR;
+- normalização dos timestamps já aplicada;
+- deduplicação;
+- alarmes atualmente existentes.
+
+### Documentação e rastreabilidade
+
+Devem permanecer documentados:
+
+- distinção entre `inversores_ativos` e `inversores_total`;
+- regra histórica que transforma `0` em `NULL` antes de 2025;
+- ausência de 29/06/2026 na fonte PHB;
+- oito dias ausentes no KSTAR de 2025;
+- encerramento da fonte KSTAR em 30/10/2026;
+- correções de UTC e de conteúdo deslocado;
+- indisponibilidade da regra original de `modo_inferido`.
+
+### Pendências que exigem fonte oficial
+
+Dependem de documentação do portal ou fabricante:
+
+- significado oficial do numerador e denominador de `modo_texto`;
+- identificação de qual inversor está ausente nos casos `3/4`;
+- totais mensais oficiais do portal PHB;
+- semântica de `energia_intervalo_kwh`;
+- relação entre energia por intervalo e contador acumulado KSTAR;
+- significado oficial dos códigos e rótulos KSTAR;
+- regra original que gerou `modo_inferido`.
+
+### Alarmes
+
+Não serão criados automaticamente:
+
+- `inversores_ativos_3`;
+- `offline_provavel`;
+- `modo_inferido`;
+- lacunas intradiárias KSTAR.
+
+Serão mantidos:
+
+- dois alarmes PHB de `energia_diverge_da_potencia`;
+- alarmes meteorológicos;
+- evento informativo consolidado de correção de horário KSTAR.
+
+## Conclusão
+
+A investigação não encontrou evidência de perda ou corrupção introduzida pelo
+normalizador final, pelo carregador ou pelo banco operacional.
+
+As comparações reproduzidas mostraram correspondência entre os CSVs
+normalizados, as planilhas consolidadas examinadas e as tabelas operacionais.
+
+As pendências restantes são principalmente de semântica, documentação oficial
+ou cobertura da fonte:
+
+- significado dos campos PHB de ativos e total;
+- totais mensais oficiais exibidos pelo portal;
+- semântica temporal das energias PHB e KSTAR;
+- significado oficial dos modos KSTAR;
+- períodos ausentes nas fontes;
+- regra original de `modo_inferido`.
+
+Nenhum desses pontos justifica reescrever os CSVs, alterar o banco, modificar o
+carregador ou criar novos alarmes.
+
+Qualquer alteração futura deverá ser sustentada por documentação oficial,
+arquivo original reproduzível ou comparação direta com uma API ou comunicação
+Modbus validada.
