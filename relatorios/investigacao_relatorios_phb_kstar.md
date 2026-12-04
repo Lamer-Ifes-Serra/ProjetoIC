@@ -1,0 +1,181 @@
+# Investigação dos relatórios PHB e KSTAR
+
+## PHB: `inversores_ativos` e `inversores_total`
+
+A comparação entre o CSV normalizado e o banco operacional confirmou que ambos
+possuem 10.334 registros com `inversores_ativos = 3`, com os mesmos totais e
+cruzamentos. No banco, valores históricos nulos de `inversores_ativos` são
+mantidos como `NULL`; na comparação agregada com o CSV, eles correspondem à
+categoria zero apresentada no arquivo normalizado.
+
+O relatório de qualidade registra 10.958 linhas com total igual a 3. Essa
+contagem se refere ao denominador observado em `modo_texto`, armazenado em
+`inversores_total`, e não ao número de inversores ativos.
+
+Cruzamento observado:
+
+| Modo | Registros |
+|---|---:|
+| `3/3` | 8.137 |
+| `3/4` | 2.197 |
+| `0/3` convertido para `NULL/3` antes de 2025 | 2.442 |
+| `0/3` preservado como `0/3` | 218 |
+| `1/3` | 40 |
+| `2/3` | 121 |
+
+Assim, a diferença de 624 entre 10.958 e 10.334 não representa perda de dados.
+Ela resulta da sobreposição entre 2.821 registros com total 3 e ativos diferente
+de 3 e 2.197 registros com ativos 3 e total 4.
+
+Não foram encontradas linhas com ativos 4 e total 3.
+
+Interpretação e decisão:
+
+- `inversores_total` acompanha o denominador de `modo_texto` e representa o
+  total visto/declarado pelo relatório. A análise não confirma se o denominador
+  representa equipamentos cadastrados, equipamentos reconhecidos pelo portal
+  ou outra regra interna.
+- `inversores_ativos` acompanha o numerador de `modo_texto`. Zeros anteriores
+  a 2025 podem aparecer como `NULL` no banco pela regra histórica observada.
+  Esse campo não identifica individualmente qual inversor estava ativo ou
+  ausente.
+- O subconjunto `3/4` (2.197 registros) permanece como indicador para
+  investigação e não gera alarme automático.
+- O modo `3/3` aparece em 8.137 registros e pode ocorrer com potência alta,
+  incluindo máximo próximo de 102 kW; portanto, não representa simplesmente
+  baixa geração.
+
+## Achados de consistência dos arquivos PHB e KSTAR
+
+- Pacote `_v2`: 15 arquivos continham dados de outro dia.
+- Divergências de UTC: 61 registros PHB e 73 KSTAR, totalizando 134.
+- Duplicatas unificadas: 203 PHB e 1.169 KSTAR.
+- Conflitos de valores: zero.
+- O ZIP normalizado não contém arquivos PNG/JPG, capturas do portal, PDF, XLSX
+  ou tarifas.
+
+## Diferenças contra o portal
+
+As referências históricas citam diferenças em outubro/2025 e março, junho e
+julho/2026. A busca no Git encontrou essas referências no Plano Mestre, mas não
+os totais do portal usados na comparação. A busca por nomes de planilhas
+consolidadas fora de arquivos compactados também não encontrou resultados.
+O filtro aplicado ao inventário CSV anterior retornou zero candidatos: aquele
+inventário não incluiu os ZIPs anuais cujos nomes usam identificadores com
+timestamp, sem os termos pesquisados. A descoberta desses ZIPs veio da busca
+direta por arquivos compactados; o CSV de inventário foi mantido inalterado.
+
+As planilhas foram localizadas dentro de ZIPs anuais em `C:\Users\katin\Downloads`.
+Os metadados abaixo vêm das entradas do ZIP; os arquivos não foram extraídos nem
+abertos. Os hashes SHA-256 foram calculados em fluxo diretamente das entradas,
+sem executar macros.
+
+| Fonte | Período | Arquivo dentro do ZIP | Tamanho | Modificação da entrada | SHA-256 |
+|---|---|---|---:|---|---|
+| PHB* | 2025-10 | `2025/10 - OUTUBRO/CONSOLIDADO_SOLARoutubro.xlsx` | 89.183 B | 2026-08-04 12:21:54 | `57012D5054007E8AF6DFBDD8197F30C6AE307C3EA5B927B25BB4A022B6A0AE3E` |
+| PHB | 2026-03 | `2026/3 - MARÇO/CONSOLIDADO_SOLAR_Março.xlsx` | 87.151 B | 2026-08-04 12:25:18 | `40C01488E82ABCE4763529114407845C40856E983E8BF77F43DA5F9D1E168987` |
+| PHB | 2026-06 | `2026/6 - JUNHO/CONSOLIDADO_SOLAR_junho.xlsx` | 75.148 B | 2026-08-04 12:26:12 | `C981E6271ED904F38100B4802F45C3C41C946FC3726EDC6D6C4BCC8592536B2E` |
+| PHB | 2026-07 | `2026/7 - JULHO/CONSOLIDADO_SOLAR_PHB_1.xlsx` | 79.043 B | 2026-08-27 13:54:02 | `A84539B79B63230BED523D2AF3F6A27EF09EC9A206AF7ED6BC73406731FDB1B6` |
+| KSTAR | 2026-07 | `2026/07 - Julho 2026/CONCATENADO_GERA_SOLAR_KSTAR.xlsx` | 75.939 B | 2026-09-21 12:17:24 | `28ECF5C6BDDFF31EED49129FC957DA7DBAA3DC02B90C132D3A9F97BAAED5355D` |
+
+Cada planilha está no ZIP indicado abaixo; os caminhos dos membros são
+relativos à raiz do respectivo arquivo compactado:
+
+| ZIP | Tamanho | Modificação | SHA-256 | Conteúdo relevante |
+|---|---:|---|---|---|
+| `C:\Users\katin\Downloads\2025-20261112T170532Z-1-001.zip` | 3.133.733 B | 2026-11-13 14:25:16 | `A835F039897041505FBCE59AFD2F7CB0DCC3BD7EE81BDAC1B41C8DFA23BCBCD2` | Relatórios diários PHB e consolidados de agosto a dezembro/2025 |
+| `C:\Users\katin\Downloads\2026-20261112T170533Z-1-001.zip` | 3.059.423 B | 2026-11-13 14:25:14 | `114247144006A8D284E825746788B8D1CED4AEDD66EF97201F4D95C83C2CA231` | Relatórios diários PHB e consolidados de janeiro a outubro/2026 |
+| `C:\Users\katin\Downloads\2026-20261112T170523Z-1-001.zip` | 3.186.883 B | 2026-11-13 14:25:14 | `A9BE9D35A30E309D1DC11C7300944E0303211EEB75098CC2278E44B7999F3CFA` | Arquivos KSTAR e consolidados de julho a outubro/2026 |
+
+*A classificação de outubro/2025 como PHB é inferida pelos arquivos diários
+`PROCESSED_IFES_SOLAR_PHB_*.xlsx` no mesmo diretório do consolidado. Os arquivos
+consolidados PHB de março, junho e julho/2026 também estão junto dos relatórios
+diários PHB correspondentes.
+
+Também foi localizado o ZIP anual KSTAR
+`C:\Users\katin\Downloads\2025-20261112T170521Z-1-001.zip`: 4.825.438 B,
+modificado em 2026-11-13 14:25:18, SHA-256
+`99D129846681EAE676923663A220B1A9E4F681B1A841E321F4EFFBEC96BD4D91`. Ele
+contém 364 planilhas XLSX com arquivos diários nos doze meses de 2025.
+
+As três cópias encontradas de `normalizados_2022_2026_v2.zip` — em `C:\dev` e
+em `C:\Users\katin\Downloads` (duas cópias) — têm 3.592.696 B e o mesmo SHA-256:
+`5E90210ABC707D6A49B462DD2F27A00EFD085E058BEE7653AC553BC515D8568D`. Cada
+cópia contém somente `normalizado_phb.csv`, `normalizado_kstar.csv`,
+`relatorio_qualidade.md` e `relatorio_qualidade.json`.
+
+### Capturas e relatórios do portal já disponíveis
+
+Foram encontradas capturas na pasta
+`C:\Users\katin\OneDrive\Imagens\Screenshots`:
+
+| Fonte | Caminho | Tamanho | Modificação | SHA-256 | Conteúdo visível |
+|---|---|---:|---|---|---|
+| KSTAR | `Captura de tela 2026-09-21 130408.png` | 86.675 B | 2026-09-21 13:04:08 | `92DB53BFF9C0744EC24849DC5DAC54D71B1036CB65C83EFEA0F9B2569C223E88` | Visão geral do portal |
+| KSTAR | `Captura de tela 2026-09-21 130450.png` | 17.204 B | 2026-09-21 13:04:50 | `DCEB9339C25F0291D4DD9B980F7A47ABFCF14A08784B6EFF60FE99C2C90E0CC8` | Dispositivo 5KDM e potência nominal de 5 kW |
+| PHB | `Captura de tela 2026-09-21 134503.png` | 194.674 B | 2026-09-21 13:45:03 | `B889D8AF0053A28B5F9EAB929DBAC26E1E15BA06FCA77B885B86FD5CC7BC5B44` | Lista de alarmes, incluindo eventos de junho/2026 |
+| PHB | `Captura de tela 2026-09-21 134945.png` | 1.108.486 B | 2026-09-21 13:49:45 | `BCEA641E7F7699F409AD8955BECCA87CE07732931A50B9C80EBF7D802D260E0D` | Data Comparison Results selecionado para 09/2026 |
+
+As capturas confirmam que há telas do portal, mas não mostram os totais
+comparativos de outubro/2025, março/2026, junho/2026 ou julho/2026.
+
+O repositório também contém seis exportações XLSX PHB em
+`C:\Users\katin\OneDrive\Desktop\ProjetoIC\dados\brutos\usina_powerstation`.
+São relatórios de operação para dois dias e relatórios estatísticos `ALL`:
+
+| Fonte | Período/tipo | Arquivo | Tamanho | Modificação | SHA-256 |
+|---|---|---|---:|---|---|
+| PHB | Usina, operação 2025-09-22 | `Relatório de operação da usina(20250922)_2102821090552160258.xlsx` | 21.357 B | 2026-10-27 13:30:24 | `4A898918E55AE7F57F7970141A77BFCD2C8BBC6050CEC1222B0BE4C934375DCD` |
+| PHB | Usina, operação 2026-09-22 | `Relatório de operação da usina(20260922)_2102810017891590146.xlsx` | 12.380 B | 2026-10-27 13:30:24 | `F70C89FDBB80F7D4784FB61E134DF6B01A665B650B1C2A6BC623B87E47A94459` |
+| PHB | Inversores, operação 2025-09-22 | `Relatório de operação do inversor(20250922)_2102820429567598594.xlsx` | 36.936 B | 2026-10-27 13:30:24 | `7AFADCECD39649FE52194546FFBCEB21E1586784131E8C8FCA04E54FD9C7574B` |
+| PHB | Inversores, operação 2026-09-22 | `Relatório de operação do inversor(20260922)_2102810434427920385.xlsx` | 22.050 B | 2026-10-27 13:30:24 | `62BCA601ECF67C77EF88BE2D7E1AC67844E6D12E77BEDFDAE5B2ABA345F8754C` |
+| PHB | Usina, estatístico `ALL` | `Relatório estatístico da usina(ALL)_2102809734264365058.xlsx` | 7.863 B | 2026-10-27 13:30:24 | `CD4112CF59E209D46E2BB6C0A05E0295F763C2900DC0A6DE17D12F5B0383085A` |
+| PHB | Inversores, estatístico `ALL` | `Relatório estatístico do inversor(ALL)_2102810305633427458.xlsx` | 8.310 B | 2026-10-27 13:30:24 | `72DCF65EA12811A97DDF972F26E20C9D57C747B1AEE62C9C89193497F3432A22` |
+
+Esses seis arquivos não correspondem aos consolidados mensais citados acima.
+
+### Inspeção estrutural e comparação PHB
+
+Os quatro consolidados PHB têm uma aba (`Sheet1`) e dez colunas: horário local
+UTC-3, UTC, modo de operação, três correntes AC, energia (kWh), potência (W),
+temperatura e arquivo de origem. São linhas de leituras, não uma tabela com um
+total mensal explícito. Nenhuma das planilhas contém fórmulas; portanto, não há
+valores de fórmulas em cache a comparar com `data_only=True`.
+
+Os arquivos e ZIPs passaram na validação de estrutura ZIP. A comparação foi
+feita em memória, sem extrair ou salvar as planilhas. O banco foi consultado com
+`mode=ro`.
+
+| Período | Arquivo de referência | Métrica | Valor na planilha | Valor no banco | Diferença | Unidade | Conclusão |
+|---|---|---|---:|---:|---:|---|---|
+| 2025-10 | `CONSOLIDADO_SOLARoutubro.xlsx` | Soma de `Energia (kwh)` / `energia_intervalo_kwh` | 16.767,5 | 16.767,5 | 0,0 | kWh | Soma coincide; valores por registro coincidem |
+| 2026-03 | `CONSOLIDADO_SOLAR_Março.xlsx` | Soma de `Energia (kwh)` / `energia_intervalo_kwh` | 18.091,1 | 18.091,1 | 0,0 | kWh | Soma coincide; valores por registro coincidem |
+| 2026-06 | `CONSOLIDADO_SOLAR_junho.xlsx` | Soma de `Energia (kwh)` / `energia_intervalo_kwh` | 13.146,5 | 13.146,5 | 0,0 | kWh | Soma coincide; valores por registro coincidem, mas o dia 29 está ausente |
+| 2026-07 | `CONSOLIDADO_SOLAR_PHB_1.xlsx` | Soma de `Energia (kwh)` / `energia_intervalo_kwh` | 15.319,8 | 15.319,8 | 0,0 | kWh | Soma coincide; valores por registro coincidem |
+
+Verificações de cobertura e igualdade:
+
+| Período | Registros na planilha / banco | Timestamps e energia, potência e modo iguais | Dias com registros | Potência máxima na planilha / banco |
+|---|---:|---|---:|---:|
+| 2025-10 | 1.651 / 1.651 | 1.651; nenhuma diferença | 31/31 | 115.052,9 / 115.052,9 W |
+| 2026-03 | 1.608 / 1.608 | 1.608; nenhuma diferença | 31/31 | 108.293,3 / 108.293,3 W |
+| 2026-06 | 1.378 / 1.378 | 1.378; nenhuma diferença | 29/30; sem registros em 29/06 | 96.231,9 / 96.231,9 W |
+| 2026-07 | 1.485 / 1.485 | 1.485; nenhuma diferença | 31/31 | 96.307,7 / 96.307,7 W |
+
+Não há timestamps duplicados. Os registros sucessivos dentro das sequências
+diurnas estão separados por 15 minutos; as lacunas longas são noturnas, exceto
+o intervalo que atravessa o dia sem registros em 29/06/2026. A coluna UTC está
+três horas à frente da coluna UTC-3.
+
+**Conclusão do B.4.3:** a comparação entre cada planilha consolidada e o banco
+foi reproduzida, com igualdade exata dos timestamps e dos campos comparados e
+diferença zero nas somas de energia. Isso não reproduz, por si só, uma diferença
+contra um total mensal do portal: os consolidados contêm leituras por intervalo
+e as capturas disponíveis não mostram os totais oficiais dos quatro meses.
+Assim, a divergência histórica contra o portal permanece sem confirmação
+numérica; a comparação com o banco está reproduzida, mas a causa da diferença
+alegada não está identificada. Junho/2026 também deve ser tratado como período
+parcial na série local, pois não há registros em 29/06.
+
+Nenhum CSV de dados, registro do banco ou código foi alterado. As planilhas
+foram lidas em memória, sem execução de macros ou salvamento.
