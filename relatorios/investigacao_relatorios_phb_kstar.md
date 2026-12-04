@@ -280,3 +280,123 @@ data divergente estão presentes na própria fonte disponível; não há evidên
 de linhas únicas descartadas pela normalização neste recorte. A cobertura após
 2026-10-30 permanece indisponível no ZIP examinado. Nenhum CSV, dado ou registro
 do banco foi alterado.
+
+## Modos numéricos do KSTAR
+
+Foram analisadas as 106.081 linhas de `kstar_leitura` em modo somente leitura,
+entre 2022-06-30 16:45:00 e 2026-10-30 07:30:00, usando os horários locais
+armazenados.
+
+### Regra de normalização
+
+A regra que gerou `modo_inferido` não foi localizada no código-fonte
+disponível. `pipeline/carrega_relatorios_inversores.py`, em
+`_converter_kstar`, apenas converte e carrega `modo`, `modo_original` e
+`modo_inferido`; não calcula nem remapeia o modo. Os materiais locais contêm o
+CSV normalizado e relatórios derivados, mas não o script upstream que produziu
+esses campos.
+
+No snapshot, a associação observada é:
+
+- `modo_original=1` com `modo='NORMAL'` e `modo_inferido=1`: 29.845 linhas;
+- `modo_original=0` com `modo='STANDBY'` e `modo_inferido=1`: 4.971 linhas;
+- quando `modo_original` contém texto (`NORMAL`, `STANDBY`, `CHECKING` ou
+  `FAULT`), `modo` contém o mesmo texto e `modo_inferido=0`: 71.265 linhas.
+
+Todos os registros inferidos têm `modo_original` e `potencia_w` preenchidos.
+Isso descarta ausência desses campos como explicação observável para esse
+subconjunto, mas não determina se a regra upstream usa o código numérico,
+potência, energia, entradas PV, horário ou outra informação. A associação
+acima não comprova o algoritmo nem o significado oficial dos rótulos.
+
+### Distribuição
+
+Os valores de `modo` e `modo_original` abaixo são apresentados literalmente
+como armazenados; os textos não são tratados como nomes oficiais de estados.
+
+| Modo (literal) | Modo original | Inferido | Registros | Potência média | Potência máxima | Período local |
+|---|---|---:|---:|---:|---:|---|
+| `NORMAL` | `NORMAL` | Não | 66.530 | 833,10 W | 2.625,00 W | 2024-12-01 05:05:39 a 2026-06-30 17:03:39 |
+| `NORMAL` | `1` | Sim | 29.845 | 919,37 W | 2.504,33 W | 2022-06-30 16:45:00 a 2026-10-30 07:30:00 |
+| `STANDBY` | `0` | Sim | 4.971 | 38,96 W | 1.411,33 W | 2022-06-30 17:00:00 a 2026-10-30 05:45:00 |
+| `STANDBY` | `STANDBY` | Não | 4.625 | 0,00 W | 0,00 W | 2024-12-01 04:59:23 a 2026-06-30 17:08:43 |
+| `CHECKING` | `CHECKING` | Não | 92 | 0,00 W | 0,00 W | 2024-12-01 06:28:17 a 2026-06-25 07:13:59 |
+| `FAULT` | `FAULT` | Não | 18 | 0,00 W | 0,00 W | 2025-02-26 09:44:02 a 2025-05-28 16:44:11 |
+
+`modo_inferido=1` ocorre em 34.816 de 106.081 registros (32,82%); os outros
+71.265 têm `modo_inferido=0`. Não há flags nulas nem potência nula neste
+snapshot.
+
+Médias de potência das entradas PV por grupo:
+
+| Modo (literal) | Modo original | Inferido | PV1 média | PV2 média | PV3 média |
+|---|---|---:|---:|---:|---:|
+| `NORMAL` | `NORMAL` | Não | 0,00 W | 846,68 W | 43,00 W |
+| `NORMAL` | `1` | Sim | 0,00 W | 934,51 W | 0,00 W |
+| `STANDBY` | `0` | Sim | 0,00 W | 42,55 W | 0,00 W |
+| `STANDBY` | `STANDBY` | Não | 0,00 W | 0,00 W | 0,00 W |
+| `CHECKING` | `CHECKING` | Não | 0,00 W | 0,00 W | 0,00 W |
+| `FAULT` | `FAULT` | Não | 0,00 W | 0,00 W | 0,00 W |
+
+### Comportamento observável
+
+Faixas de potência por grupo (contagens):
+
+| Modo (literal) | Original | Inferido | Zero | 0 < P < 50 W | 50 ≤ P < 500 W | 500 ≤ P < 2.500 W | ≥2.500 W |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `NORMAL` | `NORMAL` | Não | 1.839 | 4.676 | 18.591 | 41.421 | 3 |
+| `NORMAL` | `1` | Sim | 361 | 775 | 8.312 | 20.396 | 1 |
+| `STANDBY` | `0` | Sim | 1.230 | 3.117 | 522 | 102 | 0 |
+| `STANDBY` | `STANDBY` | Não | 4.625 | 0 | 0 | 0 | 0 |
+| `CHECKING` | `CHECKING` | Não | 92 | 0 | 0 | 0 | 0 |
+| `FAULT` | `FAULT` | Não | 18 | 0 | 0 | 0 | 0 |
+
+O código original `1` aparece com potência positiva em 29.484 de 29.845
+registros (98,79%). Isso permite afirmar que esse código ocorre
+predominantemente com potência positiva, sem atribuir-lhe significado oficial.
+O código original `0`, associado no CSV ao rótulo `STANDBY`, também tem potência
+positiva em 3.741 de 4.971 registros (75,26%), com máximo de 1.411,33 W.
+Portanto, nem o código `0` equivale observacionalmente a potência zero, nem a
+potência sozinha explica a associação entre os campos.
+
+Por hora local, registros com `modo_original=1` aparecem das 05h às 18h; a
+potência média por hora atinge cerca de 1.415 W às 11h e cai para cerca de
+1,73 W às 18h. Registros com `modo_original=0` aparecem das 04h às 18h e
+incluem leituras positivas durante o período diurno. O horário descreve a
+distribuição, mas não identifica o significado oficial dos códigos.
+
+Transições entre registros consecutivos dentro do mesmo dia local (potência
+média calculada na linha de destino):
+
+| Modo anterior → modo atual | Inferido anterior → atual | Ocorrências | Potência média na transição |
+|---|---|---:|---:|
+| `STANDBY` → `NORMAL` | Não → Não | 3.063 | 43,48 W |
+| `NORMAL` → `STANDBY` | Não → Não | 2.751 | 0,00 W |
+| `STANDBY` → `NORMAL` | Sim → Sim | 2.024 | 148,94 W |
+| `NORMAL` → `STANDBY` | Sim → Sim | 1.675 | 87,40 W |
+| `CHECKING` → `NORMAL` | Não → Não | 91 | 51,48 W |
+| `NORMAL` → `CHECKING` | Não → Não | 89 | 0,00 W |
+| `STANDBY` → `CHECKING` | Não → Não | 3 | 0,00 W |
+| `NORMAL` → `FAULT` | Não → Não | 1 | 0,00 W |
+| `FAULT` → `STANDBY` | Não → Não | 1 | 0,00 W |
+
+Foram contabilizadas 9.698 transições. As quatro combinações recorrentes são
+alternâncias entre os rótulos armazenados `STANDBY` e `NORMAL`, tanto em grupos
+inferidos quanto não inferidos. Essa recorrência não é evidência suficiente
+para atribuir nomes oficiais ou gerar alarmes.
+
+### Limitações
+
+Não foi localizado nos materiais locais examinados o código upstream que gera
+`modo_inferido`, nem manual do fabricante, mapa de registradores ou documento
+oficial que defina os códigos. Assim, a regra exata de inferência permanece
+pendente; seria necessário recuperar o script normalizador e a documentação da
+fonte para confirmá-la.
+
+### Decisão
+
+- `modo_inferido` permanece indicador de qualidade, não de falha;
+- nenhum código numérico é convertido em alarme;
+- nenhum nome oficial é atribuído aos códigos ou rótulos sem documentação KSTAR;
+- a aquisição futura deve preservar o valor original, o valor normalizado e o
+  marcador de inferência.
