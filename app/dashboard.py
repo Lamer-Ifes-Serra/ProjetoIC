@@ -11,7 +11,7 @@ Rodar com:  streamlit run dashboard.py
 
 import os
 import sqlite3
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
@@ -24,6 +24,7 @@ import banco
 import catalogo_meteorologia as catalogo
 import consultas
 import performance_ratio as pr
+import pr_experimental as pr_ghi
 
 st.set_page_config(page_title="Monitoramento IFES Serra", layout="wide")
 
@@ -67,6 +68,577 @@ def _conectar_banco_relatorios(caminho):
         raise FileNotFoundError(f"Banco de historicos nao encontrado: {caminho}")
     uri = Path(caminho).resolve().as_uri() + "?mode=ro"
     return sqlite3.connect(uri, uri=True)
+
+
+def _qualidade_tem_etiqueta(qualidade, etiqueta):
+    if not qualidade:
+        return 0
+    etiquetas = {
+        item.strip().casefold()
+        for item in str(qualidade).split(";")
+        if item.strip()
+    }
+    return int(str(etiqueta).casefold() in etiquetas)
+
+
+def _disponibilidade_pr_experimental(conn):
+    tabelas = {
+        linha[0]
+        for linha in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        )
+    }
+    if "phb_leitura" not in tabelas:
+        return None, "O banco selecionado não possui a tabela phb_leitura."
+    if "meteorologia_15min" not in tabelas:
+        return None, "O banco selecionado não possui a tabela meteorologia_15min."
+
+    colunas_necessarias = {
+        "phb_leitura": {"ts_local", "energia_intervalo_kwh", "qualidade"},
+        "meteorologia_15min": {
+            "timestamp_15min",
+            "ghi_lppyra02_w_m2",
+            "flag_ghi_lppyra02_w_m2",
+            "ghi_lpnet14_w_m2",
+            "flag_ghi_lpnet14_w_m2",
+        },
+    }
+    for tabela, necessarias in colunas_necessarias.items():
+        existentes = {
+            linha[1] for linha in conn.execute(f"PRAGMA table_info({tabela})")
+        }
+        faltantes = sorted(necessarias - existentes)
+        if faltantes:
+            return None, (
+                f"O schema de {tabela} não contém as colunas necessárias: "
+                f"{', '.join(faltantes)}."
+            )
+
+    conn.create_function("pr_qualidade_tem_etiqueta", 2, _qualidade_tem_etiqueta)
+    phb_inicio, phb_fim = conn.execute(
+        """SELECT MIN(DATE(ts_local)), MAX(DATE(ts_local))
+           FROM (
+               SELECT ts_local,
+                      COUNT(*) AS quantidade,
+                      MAX(energia_intervalo_kwh) AS energia,
+                      MAX(qualidade) AS qualidade
+               FROM phb_leitura
+               WHERE ts_local >= ?
+               GROUP BY ts_local
+           ) AS candidatos
+           WHERE quantidade = 1
+             AND energia IS NOT NULL
+             AND energia >= 0
+             AND pr_qualidade_tem_etiqueta(qualidade, ?) = 0""",
+        (
+            pr_ghi.INICIO_ENERGIA_PHB.isoformat() + " 00:00:00",
+            pr_ghi.ETIQUETA_ENERGIA_DIVERGENTE,
+        ),
+    ).fetchone()
+    if phb_inicio is None or phb_fim is None:
+        total_phb = conn.execute("SELECT COUNT(*) FROM phb_leitura").fetchone()[0]
+        if not total_phb:
+            return None, "Não há energia PHB carregada neste banco."
+        divergentes = conn.execute(
+            """SELECT COUNT(*) FROM phb_leitura
+               WHERE ts_local >= ?
+                 AND pr_qualidade_tem_etiqueta(qualidade, ?) = 1""",
+            (
+                pr_ghi.INICIO_ENERGIA_PHB.isoformat() + " 00:00:00",
+                pr_ghi.ETIQUETA_ENERGIA_DIVERGENTE,
+            ),
+        ).fetchone()[0]
+        if divergentes:
+            return None, (
+                "Os registros PHB disponíveis foram excluídos pelas regras "
+                "de qualidade; não há energia medida válida para calcular o PR."
+            )
+        return None, (
+            "Não há dados PHB com energia medida válida desde 20/05/2025."
+        )
+
+    meteo_inicio, meteo_fim = conn.execute(
+        """SELECT MIN(DATE(timestamp_15min)), MAX(DATE(timestamp_15min))
+           FROM meteorologia_15min
+           WHERE timestamp_15min IS NOT NULL"""
+    ).fetchone()
+    if meteo_inicio is None or meteo_fim is None:
+        return None, "A tabela meteorológica não possui registros."
+
+    inicio_disponivel = max(
+        pr_ghi.INICIO_ENERGIA_PHB,
+        date.fromisoformat(phb_inicio),
+        date.fromisoformat(meteo_inicio),
+    )
+    fim_disponivel = min(
+        date.fromisoformat(phb_fim),
+        date.fromisoformat(meteo_fim),
+    )
+    if inicio_disponivel > fim_disponivel:
+        return None, "Não há período temporal comum entre PHB e meteorologia."
+    return (inicio_disponivel, fim_disponivel), None
+
+
+def _inicio_padrao_pr_experimental(fim_disponivel, inicio_disponivel):
+    primeiro_dia_mes = fim_disponivel.replace(day=1)
+    ultimo_dia_mes_anterior = primeiro_dia_mes - timedelta(days=1)
+    primeiro_dia_mes_anterior = ultimo_dia_mes_anterior.replace(day=1)
+    return max(primeiro_dia_mes_anterior, inicio_disponivel)
+
+
+def _meses_no_intervalo(inicio, fim):
+    atual = inicio.replace(day=1)
+    while atual <= fim:
+        proximo = (
+            date(atual.year + 1, 1, 1)
+            if atual.month == 12
+            else date(atual.year, atual.month + 1, 1)
+        )
+        yield max(inicio, atual), min(fim, proximo - timedelta(days=1))
+        atual = proximo
+
+
+def _cenarios_pr_experimental(sensor, corte, comparar):
+    if comparar:
+        return [
+            (nome_sensor, limiar)
+            for nome_sensor in ("LPPYRA02", "LPNET14")
+            for limiar in (20.0, 50.0)
+        ]
+    return [(sensor, corte)]
+
+
+def _resultados_pr_experimental(
+    conn, inicio, fim, escala, cenarios, potencia_instalada_kwp
+):
+    resumos = []
+    series = []
+    for sensor, corte in cenarios:
+        resumo = pr_ghi.calcular_pr_ghi_periodo(
+            conn, inicio, fim, sensor, corte, potencia_instalada_kwp
+        )
+        resumo["serie"] = f"{sensor} > {corte:.0f} W/m²"
+        resumos.append(resumo)
+
+        if escala == "Diário":
+            serie = pr_ghi.calcular_pr_ghi_diario(
+                conn, inicio, fim, sensor, corte, potencia_instalada_kwp
+            )
+        elif escala == "Mensal":
+            partes = [
+                pr_ghi.calcular_pr_ghi_periodo(
+                    conn, inicio_mes, fim_mes, sensor, corte, potencia_instalada_kwp
+                )
+                for inicio_mes, fim_mes in _meses_no_intervalo(inicio, fim)
+            ]
+            serie = pd.concat(partes, ignore_index=True)
+        else:
+            serie = resumo.copy()
+        serie["serie"] = f"{sensor} > {corte:.0f} W/m²"
+        series.append(serie)
+
+    return (
+        pd.concat(resumos, ignore_index=True),
+        pd.concat(series, ignore_index=True),
+    )
+
+
+def _formatar_numero_pr(valor, casas=1, sufixo=""):
+    if valor is None or pd.isna(valor):
+        return "—"
+    formatado = f"{valor:,.{casas}f}".translate(
+        str.maketrans({",": ".", ".": ","})
+    )
+    return f"{formatado}{sufixo}"
+
+
+def _texto_status_pr(status):
+    return {
+        pr_ghi.STATUS_VALIDO: "Válido segundo critérios experimentais",
+        pr_ghi.STATUS_PARCIAL: "Parcial segundo critérios experimentais",
+        pr_ghi.STATUS_INDISPONIVEL: "Indisponível para o período",
+    }.get(status, status)
+
+
+_ROTULOS_FLAGS_PR = {
+    "usa_ghi": "Usa irradiância global, não POA.",
+    "nao_usa_poa": "O plano dos módulos ainda não foi modelado.",
+    "potencia_instalada_nao_confirmada": "Potência DC provisória, sem confirmação documental.",
+    "sensor_nao_validado_metrologicamente": "Sensor ainda não validado metrologicamente.",
+    "cobertura_observada_proxy": "Cobertura calculada sobre irradiância observada.",
+    "intervalos_ausentes": "Existem slots civis sem registro PHB ou meteorológico.",
+    "energia_divergente_excluida": "Registros PHB sinalizados foram removidos.",
+    "timestamps_duplicados_excluidos": "Timestamps PHB duplicados foram excluídos.",
+    "timestamps_fora_grade_excluidos": "Registros fora da grade civil não foram pareados.",
+    "sem_intervalos_solares_observados": "Não houve irradiância observada acima do corte.",
+    "pr_acima_de_100_pct": "Resultado acima de 100%; investigar unidade, sensor, potência ou sincronização.",
+}
+
+
+def _figura_serie_pr_experimental(resultados, coluna, titulo, cobertura=False):
+    figura = go.Figure()
+    dados = resultados.copy()
+    dados["_data_grafico"] = pd.to_datetime(dados["inicio"])
+    dados["_valor_grafico"] = pd.to_numeric(dados[coluna], errors="coerce")
+
+    for nome_serie, grupo in dados.groupby("serie", sort=False):
+        figura.add_trace(go.Scatter(
+            x=grupo["_data_grafico"],
+            y=grupo["_valor_grafico"],
+            mode="lines",
+            name=nome_serie,
+            connectgaps=False,
+            hovertemplate="%{x|%d/%m/%Y}<br>%{y:.2f}<extra>%{fullData.name}</extra>",
+        ))
+
+    cores_status = {
+        pr_ghi.STATUS_VALIDO: "#2e8b57",
+        pr_ghi.STATUS_PARCIAL: "#e6a700",
+        pr_ghi.STATUS_INDISPONIVEL: "#777777",
+    }
+    for status, cor in cores_status.items():
+        pontos = dados[
+            (dados["status"] == status) & dados["_valor_grafico"].notna()
+        ]
+        if pontos.empty:
+            continue
+        figura.add_trace(go.Scatter(
+            x=pontos["_data_grafico"],
+            y=pontos["_valor_grafico"],
+            mode="markers",
+            marker={"color": cor, "size": 8},
+            name=_texto_status_pr(status),
+            customdata=pontos[["serie"]].to_numpy(),
+            hovertemplate=(
+                "%{x|%d/%m/%Y}<br>%{y:.2f}<br>%{customdata[0]}"
+                "<extra>" + _texto_status_pr(status) + "</extra>"
+            ),
+        ))
+
+    if cobertura:
+        for limite in (80, 95):
+            figura.add_hline(
+                y=limite,
+                line_dash="dash",
+                annotation_text=f"{limite}% — limite experimental",
+            )
+    figura.update_layout(
+        title=titulo,
+        xaxis_title="Data",
+        yaxis_title=(
+            "Cobertura observada (%)"
+            if cobertura
+            else "PR experimental (%)"
+        ),
+        height=400,
+    )
+    return figura
+
+
+def _exibir_flags_pr(resultados):
+    flags = sorted({
+        flag
+        for lista in resultados["flags"]
+        for flag in lista
+    })
+    with st.expander("Limitações e flags do resultado"):
+        for flag in flags:
+            texto = _ROTULOS_FLAGS_PR.get(flag, "Flag de qualidade.")
+            st.write(f"- `{flag}` — {texto}")
+
+
+def _exibir_resultados_pr(summary, series, escala, inicio, fim):
+    st.subheader("Resultados experimentais")
+    if len(summary) == 1:
+        resultado = summary.iloc[0]
+        linha_1 = st.columns(4)
+        linha_1[0].metric(
+            "PR experimental",
+            _formatar_numero_pr(resultado["pr_experimental_pct"], 2, "%"),
+        )
+        linha_1[1].metric(
+            "Energia AC pareada",
+            _formatar_numero_pr(resultado["energia_ac_kwh"], 1, " kWh"),
+        )
+        linha_1[2].metric(
+            "GHI acumulada",
+            _formatar_numero_pr(resultado["irradiacao_ghi_kwh_m2"], 3, " kWh/m²"),
+        )
+        linha_1[3].metric(
+            "Cobertura observada",
+            _formatar_numero_pr(resultado["cobertura_observada_pct"], 2, "%"),
+        )
+        linha_2 = st.columns(4)
+        linha_2[0].metric("Intervalos pareados", int(resultado["intervalos_pareados_validos"]))
+        linha_2[1].metric("Slots civis ausentes", int(resultado["slots_civis_ausentes"]))
+        linha_2[2].metric(
+            "Cobertura civil (não solar)",
+            _formatar_numero_pr(resultado["cobertura_civil_pct"], 3, "%"),
+        )
+        linha_2[3].metric("Status", _texto_status_pr(resultado["status"]))
+        if resultado["status"] == pr_ghi.STATUS_VALIDO:
+            st.success(_texto_status_pr(resultado["status"]))
+        elif resultado["status"] == pr_ghi.STATUS_PARCIAL:
+            st.warning(_texto_status_pr(resultado["status"]))
+        else:
+            st.info(_texto_status_pr(resultado["status"]))
+    else:
+        colunas = st.columns(len(summary))
+        for coluna, (_, resultado) in zip(colunas, summary.iterrows()):
+            coluna.metric(
+                resultado["serie"],
+                _formatar_numero_pr(resultado["pr_experimental_pct"], 2, "%"),
+            )
+            coluna.caption(_texto_status_pr(resultado["status"]))
+        st.caption(
+            "Os cenários são independentes; esta comparação não escolhe sensor "
+            "ou corte vencedor."
+        )
+
+    st.caption(
+        "A cobertura civil considera todos os 96 slots do dia, inclusive o "
+        "período noturno. Não representa cobertura solar."
+    )
+    st.caption(
+        "Comparação com o indicador legado: as fontes e metodologias são "
+        "diferentes e não são diretamente intercambiáveis."
+    )
+
+    if escala != "Período completo":
+        st.plotly_chart(
+            _figura_serie_pr_experimental(
+                series,
+                "pr_experimental_pct",
+                "Série do PR experimental — lacunas indisponíveis permanecem abertas",
+            ),
+            width="stretch",
+        )
+        st.plotly_chart(
+            _figura_serie_pr_experimental(
+                series,
+                "cobertura_observada_pct",
+                "Cobertura observada — limites experimentais",
+                cobertura=True,
+            ),
+            width="stretch",
+        )
+
+    st.subheader("Tabela técnica")
+    colunas_tabela = [
+        "serie",
+        "inicio",
+        "fim",
+        "metodo",
+        "sensor",
+        "corte_irradiancia_w_m2",
+        "potencia_instalada_kwp",
+        "potencia_instalada_status",
+        "energia_ac_kwh",
+        "irradiacao_ghi_kwh_m2",
+        "pr_experimental",
+        "pr_experimental_pct",
+        "intervalos_civis_esperados",
+        "intervalos_phb_validos",
+        "intervalos_meteorologicos_validos",
+        "cobertura_observada_pct",
+        "cobertura_civil_pct",
+        "intervalos_pareados_validos",
+        "intervalos_solares_observados",
+        "registros_energia_divergente_excluidos",
+        "registros_phb_duplicados_excluidos",
+        "registros_fora_grade_excluidos",
+        "slots_phb_ausentes",
+        "slots_meteorologicos_ausentes",
+        "slots_civis_ausentes",
+        "dias_validos",
+        "dias_parciais",
+        "dias_indisponiveis",
+        "status",
+        "flags",
+    ]
+    colunas_tabela = [coluna for coluna in colunas_tabela if coluna in series.columns]
+    tabela = series[colunas_tabela].copy()
+    tabela["inicio"] = pd.to_datetime(tabela["inicio"]).dt.strftime("%d/%m/%Y")
+    tabela["fim"] = pd.to_datetime(tabela["fim"]).dt.strftime("%d/%m/%Y")
+    tabela["flags"] = tabela["flags"].map(lambda valores: "; ".join(valores))
+    tabela = tabela.rename(columns={
+        "serie": "Cenário",
+        "inicio": "Início",
+        "fim": "Fim (exclusivo)",
+        "metodo": "Método",
+        "sensor": "Sensor",
+        "corte_irradiancia_w_m2": "Corte (W/m²)",
+        "potencia_instalada_kwp": "Potência (kWp)",
+        "potencia_instalada_status": "Status da potência",
+        "energia_ac_kwh": "Energia AC (kWh)",
+        "irradiacao_ghi_kwh_m2": "GHI (kWh/m²)",
+        "pr_experimental": "PR experimental (fração)",
+        "pr_experimental_pct": "PR experimental (%)",
+        "intervalos_civis_esperados": "Intervalos civis esperados",
+        "intervalos_phb_validos": "Intervalos PHB válidos",
+        "intervalos_meteorologicos_validos": "Intervalos meteorológicos válidos",
+        "cobertura_observada_pct": "Cobertura observada (%)",
+        "cobertura_civil_pct": "Cobertura civil (%)",
+        "intervalos_pareados_validos": "Intervalos pareados",
+        "intervalos_solares_observados": "Intervalos solares observados",
+        "registros_energia_divergente_excluidos": "PHB divergentes excluídos",
+        "registros_phb_duplicados_excluidos": "PHB duplicados excluídos",
+        "registros_fora_grade_excluidos": "Registros fora da grade excluídos",
+        "slots_phb_ausentes": "Slots PHB ausentes",
+        "slots_meteorologicos_ausentes": "Slots meteorológicos ausentes",
+        "slots_civis_ausentes": "Slots civis ausentes",
+        "dias_validos": "Dias válidos",
+        "dias_parciais": "Dias parciais",
+        "dias_indisponiveis": "Dias indisponíveis",
+        "status": "Status",
+        "flags": "Flags",
+    })
+    st.dataframe(
+        tabela,
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "Corte (W/m²)": st.column_config.NumberColumn(format="%.0f"),
+            "Potência (kWp)": st.column_config.NumberColumn(format="%.2f kWp"),
+            "Energia AC (kWh)": st.column_config.NumberColumn(format="%.1f kWh"),
+            "GHI (kWh/m²)": st.column_config.NumberColumn(format="%.3f kWh/m²"),
+            "PR experimental (fração)": st.column_config.NumberColumn(format="%.4f"),
+            "PR experimental (%)": st.column_config.NumberColumn(format="%.2f%%"),
+            "Cobertura observada (%)": st.column_config.NumberColumn(format="%.2f%%"),
+            "Cobertura civil (%)": st.column_config.NumberColumn(format="%.3f%%"),
+        },
+    )
+
+    csv_resultados = series.copy()
+    csv_resultados["flags"] = csv_resultados["flags"].map(lambda valores: ";".join(valores))
+    st.download_button(
+        "Baixar resultados experimentais em CSV",
+        data=csv_resultados.to_csv(index=False).encode("utf-8-sig"),
+        file_name=f"pr_ghi_experimental_{inicio.isoformat()}_{fim.isoformat()}.csv",
+        mime="text/csv",
+        key="pr_ghi_download",
+    )
+    _exibir_flags_pr(series)
+
+
+def _renderizar_pagina_pr_experimental():
+    st.title("PR experimental com GHI")
+    st.warning(
+        "Indicador experimental baseado em GHI, não em irradiância no plano "
+        "dos módulos (POA). A potência instalada, o sensor de referência e a "
+        "geometria do arranjo ainda não foram confirmados documentalmente. "
+        "Este resultado não substitui o Performance Ratio legado e não deve "
+        "ser interpretado como PR oficial."
+    )
+    st.caption(
+        "Método: PR_GHI_experimental_v1 · Energia: PHB medida · "
+        "Pareamento: timestamp local exato · Período disponível: 20/05/2025 em diante"
+    )
+
+    caminho_relatorios = os.environ.get(RELATORIOS_DB_ENV, banco.DB_PATH)
+    try:
+        conn = _conectar_banco_relatorios(caminho_relatorios)
+    except (FileNotFoundError, sqlite3.Error) as erro:
+        st.info(f"PR experimental indisponível: não foi possível abrir o banco selecionado. {erro}")
+        return
+
+    try:
+        conn.execute("PRAGMA query_only=ON")
+        periodo_disponivel, mensagem = _disponibilidade_pr_experimental(conn)
+        if mensagem:
+            st.info(f"PR experimental indisponível: {mensagem}")
+            return
+
+        inicio_disponivel, fim_disponivel = periodo_disponivel
+        st.caption(
+            "Dados comuns disponíveis: "
+            f"{inicio_disponivel.strftime('%d/%m/%Y')} a "
+            f"{fim_disponivel.strftime('%d/%m/%Y')}."
+        )
+        padrao_inicio = _inicio_padrao_pr_experimental(
+            fim_disponivel, inicio_disponivel
+        )
+        filtros = st.columns(4)
+        inicio = filtros[0].date_input(
+            "Data inicial",
+            value=padrao_inicio,
+            min_value=inicio_disponivel,
+            max_value=fim_disponivel,
+            key="pr_ghi_data_inicial",
+        )
+        fim = filtros[1].date_input(
+            "Data final",
+            value=fim_disponivel,
+            min_value=inicio_disponivel,
+            max_value=fim_disponivel,
+            key="pr_ghi_data_final",
+        )
+        sensor = filtros[2].selectbox(
+            "Sensor de irradiância",
+            options=["LPPYRA02", "LPNET14"],
+            key="pr_ghi_sensor",
+        )
+        corte = filtros[3].radio(
+            "Corte de irradiância",
+            options=[20.0, 50.0],
+            format_func=lambda valor: f"> {valor:.0f} W/m²",
+            key="pr_ghi_corte",
+        )
+        st.caption(
+            "20 W/m² é o corte experimental principal; 50 W/m² é usado para "
+            "análise de sensibilidade."
+        )
+        col_potencia, col_escala, col_comparar = st.columns([1.3, 1, 1.4])
+        potencia = col_potencia.number_input(
+            "Potência DC instalada utilizada no cálculo (kWp)",
+            min_value=0.01,
+            max_value=1000.0,
+            value=140.0,
+            step=0.25,
+            format="%.2f",
+            key="pr_ghi_potencia",
+        )
+        col_potencia.caption("Valor provisório, ainda sem confirmação documental definitiva.")
+        escala = col_escala.radio(
+            "Escala temporal",
+            options=["Diário", "Mensal", "Período completo"],
+            key="pr_ghi_escala",
+        )
+        comparar = col_comparar.checkbox(
+            "Comparar os dois sensores e os dois cortes",
+            value=False,
+            key="pr_ghi_comparar",
+        )
+
+        if inicio > fim:
+            st.error("A data inicial deve ser anterior ou igual à data final.")
+            return
+
+        cenarios = _cenarios_pr_experimental(sensor, corte, comparar)
+        try:
+            summary, series = _resultados_pr_experimental(
+                conn, inicio, fim, escala, cenarios, potencia
+            )
+        except (ValueError, sqlite3.Error) as erro:
+            st.error(f"Não foi possível calcular o PR experimental: {erro}")
+            return
+
+        if not summary["intervalos_pareados_validos"].any():
+            if summary["registros_energia_divergente_excluidos"].sum():
+                st.info(
+                    "Os registros PHB do período foram excluídos pelas regras "
+                    "de qualidade; não há intervalos pareados para calcular o PR."
+                )
+            else:
+                st.info(
+                    "Não há intervalos PHB e meteorológicos pareados para este período."
+                )
+
+        _exibir_resultados_pr(summary, series, escala, inicio, fim)
+    except sqlite3.Error as erro:
+        st.info(f"PR experimental indisponível: falha ao consultar o banco selecionado. {erro}")
+    finally:
+        conn.close()
 
 
 @st.cache_data(ttl=300)
@@ -241,6 +813,7 @@ pagina = st.sidebar.radio(
         "Comparação entre inversores",
         "Histórico 2020–2026",
         "Qualidade dos dados",
+        "PR Experimental",
         "Meteorologia × Geração",
         "Meteorologia",
         "Alertas e diagnóstico",
@@ -250,7 +823,7 @@ pagina = st.sidebar.radio(
     ],
 )
 
-if pagina not in ("Meteorologia", "Histórico de Alarmes"):
+if pagina not in ("Meteorologia", "Histórico de Alarmes", "PR Experimental"):
     try:
         dados = carregar_dados()
     except banco.BancoNaoEncontrado as erro:
@@ -526,7 +1099,15 @@ elif pagina == "Qualidade dos dados":
         qualidade_cols[2].metric("KSTAR modo inferido", f'{resumo_kstar_hist["pct_modo_inferido"]}%')
 
 
-# 6. Meteorologia × Geração
+# 6. PR Experimental
+# ------------------------------------------------------------------
+
+elif pagina == "PR Experimental":
+    _renderizar_pagina_pr_experimental()
+
+
+# ------------------------------------------------------------------
+# 7. Meteorologia × Geração
 # ------------------------------------------------------------------
 
 elif pagina == "Meteorologia × Geração":
@@ -593,7 +1174,7 @@ elif pagina == "Meteorologia × Geração":
 
 
 # ------------------------------------------------------------------
-# 7. Alertas e diagnóstico
+# 8. Alertas e diagnóstico
 # ------------------------------------------------------------------
 
 elif pagina == "Alertas e diagnóstico":
@@ -638,7 +1219,7 @@ elif pagina == "Alertas e diagnóstico":
     )
 
 # ------------------------------------------------------------------
-# 8. Historico PHB
+# 9. Historico PHB
 # ------------------------------------------------------------------
 
 elif pagina == "Histórico PHB":
@@ -712,7 +1293,7 @@ elif pagina == "Histórico PHB":
 
 
 # ------------------------------------------------------------------
-# 9. Historico KSTAR
+# 10. Historico KSTAR
 # ------------------------------------------------------------------
 
 elif pagina == "Histórico KSTAR":
@@ -779,7 +1360,7 @@ elif pagina == "Histórico KSTAR":
                         st.plotly_chart(figura, width="stretch")
 
 # ------------------------------------------------------------------
-# 10. Meteorologia independente
+# 11. Meteorologia independente
 # ------------------------------------------------------------------
 
 elif pagina == "Meteorologia":
@@ -956,7 +1537,7 @@ elif pagina == "Meteorologia":
                 st.dataframe(eventos_visiveis, width="stretch", hide_index=True)
 
 # ------------------------------------------------------------------
-# 11. Histórico de Alarmes
+# 12. Histórico de Alarmes
 # ------------------------------------------------------------------
 
 elif pagina == "Histórico de Alarmes":
