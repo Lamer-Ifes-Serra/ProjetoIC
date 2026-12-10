@@ -1,0 +1,189 @@
+D.6 - CRITERIOS DE LIBERACAO DE AQUISICAO
+ProjetoIC - IFES Campus Serra
+Estado inicial: PHB e KSTAR bloqueados para aquisicao real
+
+1. REGRA GERAL
+
+Este documento define gates de liberacao; nao e autorizacao para conectar.
+Inspecao, fotografia, conexao e leitura sao atividades distintas e precisam de
+autorizacao correspondente. Se qualquer criterio critico estiver pendente,
+NAO TESTAR.
+
+Liberar um adaptador para teste nao significa liberar producao. Cada mudanca de
+escopo, equipamento, firmware, mapa, topologia ou funcao exige nova revisao.
+
+2. ESTADOS DE PRONTIDAO
+
+PRONTA PARA TESTE DOCUMENTAL
+Manuais, identificacao do equipamento e documentos podem ser revisados sem
+conexao.
+
+PRONTA APENAS PARA SIMULACAO
+Existe documentacao parcial ou nao ha autorizacao para equipamento real.
+
+BLOQUEADA POR DOCUMENTACAO
+Falta manual aplicavel, mapa oficial, confirmacao de modelo ou semantica.
+
+BLOQUEADA POR TOPOLOGIA
+Mestre, barramento, interface ou gateway nao foram identificados.
+
+BLOQUEADA POR AUTORIZACAO
+Inspecao, conexao ou leitura nao foram aprovadas formalmente.
+
+INDISPONIVEL
+Equipamento ou microrrede nao existe ou nao esta acessivel.
+
+PRONTA PARA TESTE DE LEITURA
+Todos os criterios previos foram comprovados, autorizacao especifica esta
+registrada e o responsavel tecnico estara presente. Ainda nao e producao.
+
+PRONTA PARA AVALIACAO DE PRODUCAO
+Testes autorizados e documentados foram aprovados, revisao de codigo e operacao
+foi concluida e existe aprovacao separada para ambiente de producao.
+
+3. CRITERIOS PREVIOS COMUNS
+
+Marcar cada item e anexar referencia de evidencia:
+
+[ ] autorizacao institucional registrada e vigente;
+[ ] responsaveis tecnico, de laboratorio e de comunicacao identificados;
+[ ] regras locais e requisitos aplicaveis da NR-10 revisados;
+[ ] fabricante, modelo e firmware do equipamento confirmados;
+[ ] manual oficial aplicavel ao modelo e firmware obtido;
+[ ] mapa oficial de registradores e semantica obtidos;
+[ ] interface fisica e topologia documentadas;
+[ ] mestre atual e impacto de um segundo mestre avaliados;
+[ ] conversor e isolacao avaliados para a interface real;
+[ ] parametros de comunicacao confirmados documentalmente;
+[ ] endereco e funcao de leitura autorizados e confirmados;
+[ ] teste fora do barramento concluido;
+[ ] software revisado para somente leitura e sem retry ilimitado;
+[ ] logs preparados sem credenciais ou segredos;
+[ ] arquivo/banco de teste preparado fora do banco operacional;
+[ ] janela de manutencao aprovada e responsavel disponivel;
+[ ] procedimento de interrupcao e rollback aprovado;
+[ ] aquisicao MAWS55 e monitoramento existente preservados.
+
+Se um item critico estiver desmarcado, status = BLOQUEADA. Nao compensar uma
+pendencia com hipotese, semelhanca entre modelos ou leitura do portal.
+
+4. LIBERACAO DE TESTE PHB
+
+IDENTIFICACAO E DOCUMENTACAO
+[ ] modelo de cada PHB INV01-INV04 confirmado por etiqueta/documento;
+[ ] firmware aplicavel identificado sem alteracao;
+[ ] manual do modelo correto arquivado com referencia e hash;
+[ ] mapa oficial correspondente ao modelo/firmware versionado ou referenciado;
+[ ] unidades, escalas, ordem de bytes e semantica documentadas;
+[ ] datalogger PHB identificado e manual obtido, se existir.
+
+INTERFACE E SEGURANCA
+[ ] interface fisica confirmada;
+[ ] topologia RS-485 desenhada e mestre atual identificado, se aplicavel;
+[ ] terminacao, polarizacao, referencia e blindagem avaliadas;
+[ ] uso de segundo mestre aprovado pelo fabricante/responsavel;
+[ ] conversor, isolacao, protecao e driver compatíveis com o sistema;
+[ ] nenhum cabo sera desconectado fora do procedimento autorizado.
+
+TESTES
+[ ] simulador/loopback aprovado sem equipamento real;
+[ ] leitura unica, pequena e documentada concluida com autorizacao;
+[ ] timeouts, erros, CRC, interrupcao e retomada avaliados;
+[ ] unidades, escala, timestamps e qualidade comparados com relatorio manual;
+[ ] integracao em banco temporario validada;
+[ ] idempotencia, conflitos, rollback e integridade validados;
+[ ] revisao tecnica e aprovacao formal concluidas.
+
+Sem todos os itens aplicaveis, FontePHB permanece indisponivel para aquisicao
+real. A identificacao logica phb-inv01..04 nao comprova associacao fisica.
+
+5. LIBERACAO DE TESTE KSTAR
+
+IDENTIFICACAO E DOCUMENTACAO
+[ ] fabricante/modelo/firmware confirmados pela etiqueta/documento;
+[ ] manual e mapa oficial especificos do KSTAR obtidos;
+[ ] protocolo confirmado, sem inferencia a partir do PHB;
+[ ] datalogger/gateway identificado ou ausencia documentada;
+[ ] semantica de modo, unidades, escalas e timestamps registrada;
+[ ] relacao entre PV1/PV2/PV3 e MPPTs confirmada documentalmente.
+
+INTERFACE E SEGURANCA
+[ ] interface fisica e topologia confirmadas;
+[ ] mestre existente e risco de segundo mestre avaliados;
+[ ] conversor e parametros foram escolhidos a partir do manual KSTAR;
+[ ] autorizacao especifica cobre conexao e leitura planejadas.
+
+TESTES
+[ ] simulacao/teste isolado concluido;
+[ ] leitura unica documentada concluida, quando autorizada;
+[ ] dados cruzados com portal/relatorio manual;
+[ ] perda, timeout, retomada, unidade e timestamp testados;
+[ ] integracao temporaria, idempotencia, conflito e rollback validados;
+[ ] revisao tecnica e aprovacao formal concluidas.
+
+Modelo incerto, mapa de outro fabricante, protocolo presumido, canais PV nao
+confirmados ou relacao com microrrede nao confirmada bloqueiam a liberacao.
+
+6. MICRORREDE
+
+Estado: INDISPONIVEL - ainda nao construida.
+
+Nao liberar aquisicao real, endereco, registrador, controlador ou simulacao
+como producao. A liberacao futura exige projeto fisico, inventario, topologia,
+documentacao, autorizacao e testes especificos de cada componente.
+
+7. CRITERIOS DE PRODUCAO
+
+Antes de qualquer ativacao de producao:
+[ ] adaptador revisado e PR aprovada/mesclada;
+[ ] suite completa e testes de integracao aprovados;
+[ ] configuracao externa e segredos fora do Git;
+[ ] conexao, modelo de falha e responsavel operacional definidos;
+[ ] backup e plano de recuperacao aprovados;
+[ ] migracao aprovada somente se necessaria, com rollback;
+[ ] data de corte definida para evitar duplicacao de historico;
+[ ] coexistencia com phb_leitura, kstar_leitura e meteorologia_15min planejada;
+[ ] consultas/dashboard avaliados sem regressao;
+[ ] homologacao, health check, rotacao de logs e limites de taxa aprovados;
+[ ] procedimento para reinicio, perda de comunicacao e desativacao testado;
+[ ] plano de suporte, comunicacao e criterio de retirada aprovados.
+
+A camada D.5 foi validada apenas em banco temporario. Nao a apontar ao banco
+operacional sem decisao posterior de schema, migracao, data de corte,
+autorizacao e rollback. D.6 nao autoriza a migracao 011 nem tarefa agendada.
+
+8. APROVACAO POR ETAPA
+
+Fonte:
+Ativo(s):
+Etapa solicitada: DOCUMENTACAO / SIMULACAO / INSPECAO / CONEXAO / LEITURA /
+HOMOLOGACAO / PRODUCAO
+Evidencias anexadas:
+Pendencias criticas:
+Decisao: APROVADA / BLOQUEADA
+Responsavel academico:
+Responsavel tecnico:
+Responsavel pela instalacao:
+Responsavel pela comunicacao:
+Data:
+Escopo exato autorizado:
+Data/condicao de expiracao da autorizacao:
+
+9. ESTADO INICIAL E ENCERRAMENTO DO BLOCO D
+
+Estado inicial de PHB e KSTAR: BLOQUEADOS PARA AQUISICAO REAL; historicos
+manuais disponiveis, mas modelo, interface, topologia e mapas oficiais ainda
+precisam de confirmacao conforme o cadastro e o checklist.
+
+Estado inicial da microrrede: INDISPONIVEL; ainda nao construida.
+
+MAWS55: aquisicao FTP operacional; nao interromper durante testes futuros.
+
+D.1 cadastro logico, D.2 contrato, D.3 interfaces, D.4 adaptadores de arquivo e
+D.5 persistencia temporaria estao concluidos. D.5 nao alterou tabelas legadas
+nem criou migracao.
+
+D.6 conclui apenas a preparacao documental. A visita, autorizacao, conversor,
+manuais, mapas, testes fisicos e microrrede podem permanecer pendentes. Testes
+futuros serao novas etapas das Fases 8 e 9, nao continuacao automatica desta
+liberacao.

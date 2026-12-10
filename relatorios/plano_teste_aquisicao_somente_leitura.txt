@@ -1,0 +1,214 @@
+D.6 - PLANO DE TESTE DE AQUISICAO SOMENTE LEITURA
+ProjetoIC - IFES Campus Serra
+Estado: plano documental; nenhum teste fisico autorizado por este arquivo
+
+1. OBJETIVO E LIMITES
+
+Definir etapas futuras para avaliar PHB e KSTAR sem escrita, sem assumir
+protocolos e sem afetar monitoramento existente. Todo teste real dependera de
+autorizacao formal, documentacao correta, responsavel presente e aprovacao dos
+criterios previos. A ausencia de qualquer criterio critico bloqueia o teste.
+
+Nao conectar equipamento ou barramento nesta etapa documental. Nao usar o
+banco operacional, nao criar tarefa agendada e nao enviar comando de escrita.
+
+2. PRINCIPIOS DE EXECUCAO
+
+- Tratar PHB e KSTAR como fontes independentes, com mapas e parametros proprios.
+- Confirmar modelo, firmware, interface e mapa oficial antes de selecionar
+  qualquer funcao ou endereco.
+- Nunca explorar enderecos ou registradores por tentativa e erro.
+- Nao confiar em mapa de equipamento parecido.
+- A primeira visita e somente documental/visual; nao desconectar cabos.
+- Preservar a aquisicao MAWS55 por FTP durante toda a atividade.
+- Realizar qualquer comunicacao futura em janela controlada, com responsavel
+  tecnico presente e criterio de parada acordado.
+- Usar arquivo local ou banco temporario em C:\dev nos primeiros testes.
+- Nao apontar a persistencia D.5 para dados\leituras.db.
+- O D.5 foi validado somente em banco temporario; nao autoriza producao.
+
+3. FASES DO TESTE PHB
+
+PHB-0 - DOCUMENTACAO
+Pre-requisitos:
+modelo PHB e firmware confirmados; manual do modelo correto; mapa oficial;
+topologia e mestre identificados; interface confirmada; autorizacao formal;
+funcoes de leitura e parametros de comunicacao documentados.
+
+Resultado esperado:
+pronto para avaliar teste isolado ou bloqueado com pendencias registradas.
+Sem todos os itens, NAO CONECTAR.
+
+PHB-1 - TESTE FORA DO BARRAMENTO
+Objetivo:
+validar software, interface e conversor sem equipamento real.
+
+Meios:
+loopback, simulador ou equipamento de laboratorio autorizado. Nao enviar
+registradores inventados ao inversor PHB. Registrar versao do software,
+configuracao do simulador e resultado.
+
+PHB-2 - INSPECAO PASSIVA
+Somente se tecnicamente possivel e autorizada.
+Objetivo:
+confirmar parametros ou observar trafego sem transmitir comandos.
+Condicoes:
+avaliar isolacao e impedancia; nao interromper o monitoramento; nao tocar em
+condutores; interromper se a captura alterar o barramento ou gerar instabilidade.
+
+PHB-3 - UMA LEITURA DOCUMENTADA
+Condicoes obrigatorias:
+- janela de manutencao aprovada e responsavel presente;
+- endereco conhecido e confirmado;
+- funcao de leitura e registrador descritos em manual oficial;
+- quantidade minima de registradores para a primeira tentativa;
+- timeout curto aprovado; uma tentativa; sem retry automatico;
+- registro completo do teste; sem escrita;
+- autorizacao especifica para conectar o conversor e consultar.
+
+PHB-4 - LEITURA LIMITADA
+Somente apos PHB-3 validado. Iniciar com poucos registradores, intervalo
+conservador aprovado e arquivo local. Nao habilitar tarefa agendada nem escrita
+no banco operacional.
+
+PHB-5 - VALIDACAO CRUZADA
+Comparar leitura real autorizada com portal, relatorio manual e mapa:
+unidade, escala, timestamp, qualidade, energia, potencia e semantica do estado.
+Registrar diferencas; nao corrigir ou inferir sem evidencia.
+
+PHB-6 - INTEGRACAO TEMPORARIA
+Somente apos validacao cruzada. Usar amostra controlada, banco temporario,
+idempotencia, conflitos e integridade. Guardar logs e permitir interrupcao.
+
+PHB-7 - PRODUCAO
+Exige nova aprovacao, criterios de producao, migracao se aprovada, plano de
+rollback e responsavel operacional. D.6 nao libera esta fase.
+
+4. FASES DO TESTE KSTAR
+
+Aplicar uma sequencia equivalente, mas manter documentacao, perfil e testes
+KSTAR separados. Confirmar primeiro modelo, firmware, interface, datalogger ou
+gateway, protocolo, mapa, endereco e autorizacao.
+
+Nao reutilizar do PHB:
+enderecos, mapa, baud rate, paridade, ordem de bytes/palavras, funcoes,
+unidades, escala ou semantica.
+
+Confirmar documentalmente a relacao de PV1, PV2 e PV3 com entradas e MPPTs.
+Os nomes dos canais nao provam que sejam tres MPPTs independentes.
+
+Se houver somente portal ou datalogger, avaliar API local ou exportacao antes
+de propor intervencao no barramento. Nao assumir que KSTAR utiliza Modbus.
+
+5. MICRORREDE
+
+A microrrede ainda nao foi construida. Nao planejar enderecos ou registradores
+reais, nao conectar equipamentos e nao apresentar simulacao como producao.
+Manter somente requisitos futuros de medicao, controlador, sincronismo de
+relogio, seguranca, pontos de medicao e arquitetura de teste.
+
+6. OPERACOES PERMITIDAS E PROIBIDAS
+
+Somente apos autorizacao e confirmacao do mapa, podem ser avaliadas funcoes de
+leitura permitidas pelo fabricante, como leitura de identificacao, registradores
+de entrada ou registradores de retencao documentados como leitura segura. Toda
+consulta deve ser limitada e registrada.
+
+Proibido:
+- Write Single Coil;
+- Write Single Register;
+- Write Multiple Coils;
+- Write Multiple Registers;
+- Read/Write Multiple Registers;
+- diagnostico que reinicie equipamento;
+- mudanca de endereco, baud rate, paridade ou horario;
+- mudanca de limite de potencia ou fator de potencia;
+- comando de rele, partida, parada ou reset de alarme;
+- atualizacao de firmware;
+- qualquer funcao ou registrador nao documentado.
+
+Mesmo funcao de leitura exige confirmacao de modelo e mapa antes de uso.
+
+7. REGISTRO OBRIGATORIO DE CADA TESTE FUTURO
+
+execucao_id:
+data_hora_utc:
+data_hora_local:
+responsaveis presentes:
+autorizacao e referencia:
+fonte/equipamento_id:
+fabricante/modelo/firmware confirmados:
+interface e topologia:
+conversor, driver e versao:
+porta serial ou gateway (referencia restrita se necessario):
+baud rate/paridade/data bits/stop bits (somente se confirmados):
+endereco consultado:
+funcao de leitura:
+registrador inicial e quantidade:
+timeout aprovado:
+tentativas realizadas:
+resposta/quantidade de bytes:
+tempo de resposta:
+erros/CRC/timeouts:
+impacto observado:
+arquivo de evidencia e hash:
+resultado:
+rollback executado:
+proximo passo aprovado por:
+
+Nao registrar credenciais, senha, token ou segredo. IP e MAC ficam em registro
+operacional restrito, nunca no repositorio versionado.
+
+8. CRITERIOS DE PARADA IMEDIATA
+
+Interromper transmissao e seguir o rollback aprovado se:
+- portal deixar de atualizar;
+- inversor ou datalogger perder conexao;
+- surgir alarme novo ou mudanca de estado nao prevista;
+- ocorrerem colisao, erro CRC ou timeouts repetidos;
+- qualquer resposta sugerir escrita ou alteracao;
+- responsavel solicitar parada;
+- surgir risco eletrico, mecanico ou de rede;
+- houver comportamento nao explicado pelo manual.
+
+Nao repetir automaticamente a consulta depois de timeout ou erro. Registrar
+ocorrencia e obter nova autorizacao antes de qualquer tentativa adicional.
+
+9. PLANO DE ROLLBACK
+
+Fisico:
+1. parar o script e qualquer comunicacao;
+2. desconectar o conversor somente com autorizacao e por pessoa designada;
+3. restaurar cabos somente por responsavel qualificado, se alguma alteracao
+   tivesse sido autorizada;
+4. confirmar indicadores do equipamento e continuidade do portal;
+5. confirmar retorno do datalogger e da aquisicao existente;
+6. registrar horario, responsavel, estado observado e evidencias.
+
+Software:
+1. encerrar processo e desabilitar configuracao temporaria;
+2. nao criar tarefa agendada nesta fase;
+3. preservar logs e evidencias;
+4. apagar somente banco temporario designado, se necessario;
+5. nao tocar em dados\leituras.db nem apagar evidencias originais.
+
+10. VERIFICACOES POS-TESTE
+
+Confirmar e registrar:
+- equipamento permanece operacional;
+- portal continua atualizando;
+- datalogger e monitoramento existente permanecem conectados;
+- nenhum alarme novo ou configuracao alterada;
+- MAWS55 continua adquirindo;
+- logs estao completos e sem credenciais;
+- unidades, escalas, timestamps e qualidade foram revisados;
+- rollback foi desnecessario ou concluido;
+- resultado foi comunicado e proximo passo aprovado.
+
+11. RELACAO COM PERSISTENCIA
+
+Nos primeiros testes, salvar em arquivo ou SQLite temporario em C:\dev.
+Validar repeticao, conflito, rollback e PRAGMA integrity_check. Nao usar o
+banco operacional nem aplicar migracao 011. Qualquer futura persistencia de
+producao exige decisao independente, data de corte, aprovacao e plano de
+convivencia com as tabelas legadas.
