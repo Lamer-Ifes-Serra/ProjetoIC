@@ -7,6 +7,7 @@ from .base import (
     ProtocoloNaoImplementado,
     ResultadoFonte,
 )
+from .arquivos import FonteArquivoKSTAR, FonteArquivoPHB
 from .kstar import FonteKSTAR
 from .microrrede import FonteMicrorrede
 from .modelos import QualidadeRegistro, RegistroNormalizado, TipoRegistro
@@ -19,6 +20,8 @@ __all__ = (
     "FonteKSTAR",
     "FonteMicrorrede",
     "FonteSimulada",
+    "FonteArquivoPHB",
+    "FonteArquivoKSTAR",
     "ContextoLeitura",
     "ResultadoFonte",
     "RegistroNormalizado",
