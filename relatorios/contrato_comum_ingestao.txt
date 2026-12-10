@@ -1,0 +1,560 @@
+CONTRATO COMUM DE INGESTÃO DO PROJETOIC
+
+Objetivo
+
+Este contrato define a estrutura mínima para entrada de medições, estados, eventos e alarmes provenientes da MAWS55, da usina PHB, do inversor KSTAR e da futura microrrede.
+
+O contrato é independente do protocolo físico e da tecnologia de aquisição. Uma fonte poderá usar FTP, arquivo CSV, Modbus RTU, Modbus TCP, API HTTP, banco intermediário ou protocolo proprietário, mas deverá produzir registros compatíveis com este contrato antes da persistência no banco do ProjetoIC.
+
+Esta etapa não define registradores, endereços Modbus, credenciais, comandos de escrita ou tabelas novas.
+
+
+PRINCÍPIOS OBRIGATÓRIOS
+
+1. Toda leitura deve ser associada a um equipamento_id definido no cadastro lógico de ativos.
+2. O timestamp de referência deve ser armazenado em UTC.
+3. O horário local pode ser derivado para exibição, mas não substitui o timestamp UTC.
+4. Ausência de leitura deve ser representada por valor nulo, nunca por zero.
+5. Zero só pode ser armazenado quando for uma medição válida ou um estado explicitamente recebido da fonte.
+6. A unidade deve acompanhar a variável e não pode ser inferida silenciosamente.
+7. Toda leitura deve preservar origem e qualidade.
+8. O processo deve ser idempotente.
+9. A granularidade original deve ser preservada.
+10. Agregações devem ocorrer em consultas, views ou relatórios, não destruindo os dados originais.
+11. Nenhuma credencial deve fazer parte dos registros.
+12. Nenhum adaptador pode escrever no inversor ou controlador durante a fase inicial de integração.
+13. Um valor corrigido deve preservar o valor original ou uma referência para a transformação aplicada.
+14. Hipóteses não podem ser convertidas em fatos sem evidência reproduzível.
+15. Mudanças estruturais futuras devem usar a migração 011 ou posterior.
+
+
+TIPOS DE REGISTROS
+
+medicao
+Representa uma grandeza numérica observada, como potência, energia, tensão, corrente, temperatura, irradiância, frequência ou precipitação.
+
+estado
+Representa um modo operacional recebido da fonte, como código de operação, disponibilidade ou estado de comunicação.
+
+evento
+Representa uma ocorrência pontual, como início de comunicação, perda de conexão, correção de horário ou processamento de arquivo.
+
+alarme
+Representa uma condição classificada conforme a taxonomia do ProjetoIC. Um indicador de qualidade não deve ser promovido automaticamente a alarme.
+
+Não misturar estado, evento e alarme em uma única semântica.
+
+
+CAMPOS OBRIGATÓRIOS DE MEDIÇÃO
+
+registro_id
+Identificador lógico determinístico ou identificador gerado durante a persistência. Não deve ser usado como substituto da chave natural de idempotência.
+
+equipamento_id
+Identificador estável definido em cadastro_logico_ativos.md.
+
+fonte_sistema
+Valores iniciais permitidos: maws55, phb, kstar, microrrede, infraestrutura.
+
+tipo_registro
+Para medições: medicao.
+
+timestamp_utc
+Formato: YYYY-MM-DD HH:MM:SS
+Referência: UTC.
+
+variavel
+Nome canônico da variável.
+
+valor
+Valor numérico ou nulo.
+
+unidade
+Unidade canônica da variável.
+
+qualidade
+Estado de qualidade da leitura.
+
+origem_transacao
+Arquivo, resposta de API, endereço de registrador, pacote ou transação que originou a leitura.
+
+ingerido_em_utc
+Timestamp UTC em que o ProjetoIC recebeu ou persistiu a leitura.
+
+
+CAMPOS OPCIONAIS
+
+timestamp_local
+Horário local derivado ou recebido, preservado para auditoria.
+
+granularidade_segundos
+Intervalo nominal ou observado da fonte.
+
+canal
+Identificador de fase, string, MPPT, sensor ou canal físico.
+
+valor_original
+Representação recebida antes da conversão.
+
+unidade_original
+Unidade informada pela fonte.
+
+escala_aplicada
+Fator de escala aplicado.
+
+deslocamento_aplicado
+Deslocamento aplicado ao valor.
+
+qualidade_detalhe
+Explicação humana ou código complementar.
+
+arquivo_origem
+Nome do arquivo de origem.
+
+linha_origem
+Número da linha, quando aplicável.
+
+protocolo
+FTP, CSV, XLSX, Modbus RTU, Modbus TCP, HTTP API, proprietário ou outro.
+
+endereco_origem
+Endereço lógico do registrador, endpoint, campo ou coluna, sem incluir credenciais.
+
+sequencia_origem
+Número de sequência ou identificador do pacote, quando existir.
+
+adaptador_versao
+Versão do adaptador que produziu o registro.
+
+schema_versao
+Versão do contrato adotada.
+
+metadados
+Estrutura complementar controlada. Não deve ser usada para esconder campos essenciais.
+
+
+CONVENÇÃO DE NOMES DAS VARIÁVEIS
+
+Usar letras ASCII minúsculas.
+Separar termos por sublinhado.
+Não incluir caracteres especiais ou espaços.
+O nome deve representar a grandeza, não a unidade.
+A unidade deve ficar no campo unidade.
+Fase, MPPT, string ou canal devem aparecer de forma consistente.
+
+Exemplos aceitos:
+potencia_ativa
+energia_intervalo
+energia_acumulada
+tensao_ac_fase_1
+corrente_ac_fase_1
+frequencia_rede
+fator_potencia
+potencia_reativa
+tensao_pv_1
+corrente_pv_1
+potencia_pv_1
+temperatura_inversor
+irradiancia_global
+precipitacao_intervalo
+velocidade_vento
+direcao_vento
+estado_operacao
+codigo_alarme
+
+Evitar nomes como:
+valor1
+campo_a
+sensor_data
+potencia_w
+energia_kwh
+
+A unidade não deve ficar embutida no nome canônico do contrato, embora as tabelas legadas continuem preservadas.
+
+
+UNIDADES CANÔNICAS
+
+Potência ativa: W
+Potência reativa: var
+Energia: kWh
+Tensão: V
+Corrente: A
+Frequência: Hz
+Fator de potência: 1
+Temperatura: °C
+Irradiância: W/m²
+Irradiação acumulada: kWh/m²
+Velocidade do vento: m/s
+Direção do vento: grau
+Precipitação: mm
+Pressão: Pa ou hPa, conforme decisão documentada por variável
+Umidade relativa: %
+Tempo: s
+Estado ou código: sem unidade
+
+Nenhuma conversão deve ser feita sem registrar a unidade original e a regra aplicada.
+
+
+QUALIDADE
+
+Valores controlados:
+
+valido
+Leitura recebida e validada sem transformação relevante.
+
+corrigido
+Leitura corrigida por regra reproduzível, preservando a origem.
+
+inferido
+Valor deduzido, não recebido diretamente.
+
+parcial
+Registro utilizável com informação incompleta.
+
+duplicado
+Leitura repetida que não deve gerar nova persistência.
+
+conflitante
+Mesma chave natural com valores diferentes.
+
+invalido
+Valor que viola formato, escala ou regra física confirmada.
+
+ausente
+Leitura esperada que não foi recebida. Não criar registro numérico com zero.
+
+nao_confirmado
+Valor preservado sem semântica totalmente confirmada.
+
+Não remover as etiquetas específicas existentes, como:
+hora_corrigida_+3h
+energia_diverge_da_potencia
+modo_inferido
+
+Essas etiquetas podem entrar em qualidade_detalhe.
+
+
+IDEMPOTÊNCIA
+
+A chave natural mínima de uma medição deverá considerar:
+equipamento_id
+timestamp_utc
+variavel
+canal
+
+Quando canal não for aplicável, usar valor nulo normalizado na implementação.
+
+Exemplos conceituais:
+phb-inv01 | 2026-12-10 15:00:00 | potencia_ativa | null
+kstar-inv01 | 2026-12-10 15:00:00 | potencia_pv | pv1
+maws55-lppyra02 | 2026-12-10 15:00:00 | irradiancia_global | null
+
+A origem_transacao não deve ser parte obrigatória da chave natural, pois a mesma leitura pode aparecer em arquivos diferentes.
+
+Se a mesma chave reaparecer com o mesmo valor, classificar como duplicata e ignorar a nova persistência.
+
+Se reaparecer com valor diferente, não sobrescrever silenciosamente. Registrar conflito, preservar evidência e aplicar política específica da fonte.
+
+Esta chave natural está definida para medições. Os demais tipos de registro também devem ter critério de idempotência definido antes da persistência, sem sobrescrita silenciosa.
+
+
+REGRAS DE TEMPO
+
+Armazenamento canônico em UTC.
+Exibição padrão em UTC−3 para o IFES Campus Serra.
+O adaptador deve informar se o timestamp representa início do intervalo, fim do intervalo, centro do intervalo, instante de amostragem ou instante desconhecido.
+A semântica temporal deve ser registrada por fonte e variável.
+Nenhum adaptador deve deslocar timezone sem registrar a transformação.
+Horários corrigidos devem manter qualidade_detalhe.
+Mudança de granularidade não autoriza arredondamento silencioso.
+Pareamento entre fontes deve seguir regra explícita.
+Horário local ambíguo não substitui UTC.
+A ausência da semântica temporal bloqueia comparações científicas definitivas, mas não impede a preservação do dado bruto.
+
+
+PROVENIÊNCIA
+
+Cada registro precisa permitir responder:
+Qual equipamento produziu o dado?
+Qual fonte transportou o dado?
+Quando o dado foi medido?
+Quando o dado foi ingerido?
+Qual adaptador processou o dado?
+Qual transformação foi aplicada?
+Qual arquivo, pacote, endpoint ou registrador originou o dado?
+Qual regra de qualidade foi aplicada?
+
+Para arquivos, registrar quando aplicável:
+arquivo_origem
+linha_origem
+hash do arquivo, quando necessário
+versão do normalizador
+
+Para Modbus, registrar quando aplicável:
+protocolo
+endereço do dispositivo
+tipo de registrador
+endereço do registrador
+quantidade de registradores
+função somente de leitura
+fator de escala
+ordem de bytes
+ordem de palavras
+
+Não preencher registradores antes de obter mapas oficiais.
+
+
+ESTADOS
+
+Um estado deve conter:
+equipamento_id
+timestamp_utc
+tipo_registro = estado
+estado_codigo
+estado_original
+estado_normalizado
+estado_inferido
+qualidade
+origem_transacao
+ingerido_em_utc
+
+Regras:
+estado_original deve ser preservado sempre que recebido.
+estado_normalizado só pode ser preenchido com regra documentada.
+estado_inferido deve ser explicitamente booleano.
+Não criar significado oficial de código sem documentação.
+Não converter estado em alarme automaticamente.
+
+Isso se aplica diretamente aos modos numéricos KSTAR.
+
+
+EVENTOS
+
+Um evento deve conter:
+equipamento_id
+timestamp_evento_utc
+tipo_registro = evento
+evento_codigo
+severidade
+informativa (booleano)
+titulo
+descricao
+referencia
+origem_transacao
+criado_em_utc
+
+Quando um evento representar uma leitura ausente, pode incluir qualidade = ausente.
+
+Exemplos:
+arquivo_processado
+hora_corrigida
+conexao_restabelecida
+inicio_aquisicao
+fim_aquisicao
+
+Evento não equivale automaticamente a falha.
+
+
+ALARMES
+
+O contrato de alarmes deve reutilizar a taxonomia existente:
+origem
+codigo
+severidade
+titulo
+descricao
+referencia
+timestamp_evento
+criado_em
+
+As severidades devem seguir os valores já adotados na taxonomia do ProjetoIC.
+Valores canônicos: informacao, aviso, erro, critico.
+timestamp_evento e criado_em devem representar timestamps UTC.
+Acrescentar futuramente equipamento_id somente por migração posterior, caso a necessidade seja confirmada.
+Não alterar historico_alarmes no D.2.
+
+
+CONTRATO POR FONTE ATUAL
+
+MAWS55
+
+Fonte atual: FTP e arquivos de 15 minutos.
+equipamento_id: maws55 e sensores relacionados definidos no cadastro lógico de ativos.
+Granularidade nominal: 15 minutos.
+Estado: aquisição automática operacional.
+
+Observações:
+Preservar o diário de ingestão.
+Preservar layouts de 52 ou 56 campos.
+Não preencher lacunas.
+Não descartar valores negativos sem regra validada.
+
+PHB
+
+Fonte atual: relatórios manuais normalizados.
+equipamento_id atual mínimo: usina-phb.
+Não atribuir cada leitura agregada a phb-inv01, phb-inv02, phb-inv03 ou phb-inv04 enquanto os relatórios não fornecerem série individual por inversor.
+Granularidade: conforme relatório de origem.
+
+Observações:
+Dados de energia por intervalo disponíveis desde 20/05/2025.
+Dados de potência disponíveis desde 01/01/2025.
+Semântica temporal da energia pendente.
+Casos 3/4 não identificam qual inversor está ausente.
+Futura aquisição pode usar IDs individuais quando a origem física for confirmada.
+
+KSTAR
+
+Fonte atual: relatórios manuais normalizados.
+equipamento_id: kstar-inv01.
+Granularidade: mista.
+
+Observações:
+Preservar PV1, PV2 e PV3 como canais.
+Não inferir frequência fixa.
+Não tratar ausência de dados após 30/10/2026 como equipamento offline.
+Preservar modo_original, modo e modo_inferido.
+Não atribuir significado oficial aos modos sem documentação.
+Semântica da energia por intervalo e do contador acumulado pendente.
+
+MICRORREDE
+
+Fonte atual: nenhuma.
+Estado: planejada.
+
+Regras:
+Não criar leituras simuladas como se fossem reais.
+Dados artificiais devem ser explicitamente marcados como sintéticos.
+Cada equipamento futuro recebe equipamento_id próprio.
+O KSTAR não pertence automaticamente à microrrede antes da confirmação física.
+O contrato deverá suportar geração, carga, armazenamento, controlador e medição de conexão.
+
+
+EXEMPLO DE MEDIÇÃO
+
+equipamento_id = kstar-inv01
+fonte_sistema = kstar
+tipo_registro = medicao
+timestamp_utc = 2026-07-15 15:00:00
+timestamp_local = 2026-07-15 12:00:00
+variavel = potencia_pv
+canal = pv1
+valor = 1325.4
+unidade = W
+qualidade = valido
+qualidade_detalhe = null
+origem_transacao = TRATADO_GERA_SOLAR_KSTAR_20260715.xlsx
+ingerido_em_utc = 2026-12-10 15:30:00
+protocolo = XLSX
+schema_versao = 1
+
+Esse exemplo é estrutural. Não deve ser tratado como uma leitura real se o valor não vier de um registro existente.
+
+
+EXEMPLO DE AUSÊNCIA
+
+Não fazer:
+valor = 0
+
+Fazer:
+Nenhum registro numérico de medição.
+
+Quando necessário, registrar evento:
+tipo_registro = evento
+evento_codigo = leitura_ausente
+equipamento_id = kstar-inv01
+timestamp_evento_utc = horário esperado
+qualidade = ausente
+
+Somente gerar o evento se houver frequência esperada confirmada.
+
+
+VALIDAÇÕES MÍNIMAS
+
+equipamento_id deve existir no cadastro lógico.
+timestamp_utc deve ser válido.
+variavel deve existir no catálogo.
+unidade deve ser compatível com a variável.
+valor deve ser numérico ou nulo.
+qualidade deve usar valor permitido.
+origem deve estar presente.
+schema_versao deve ser conhecida.
+Credenciais não podem aparecer.
+Timestamps duplicados devem passar pela política de idempotência.
+Valores conflitantes não podem sobrescrever silenciosamente.
+Endereço Modbus deve existir no mapa oficial antes de uso.
+Adaptador deve operar em modo somente leitura.
+
+
+RESULTADO NORMALIZADO DO ADAPTADOR
+
+Entrada:
+Dado bruto da fonte.
+
+Saída:
+Lista de registros normalizados.
+
+Resumo operacional:
+registros_lidos
+registros_validos
+registros_invalidos
+registros_duplicados
+registros_conflitantes
+registros_inseridos
+inicio_fonte
+fim_fonte
+adaptador_versao
+erros
+
+O adaptador não deve abrir transação de banco sem uma camada de persistência explícita.
+
+
+DECISÕES
+
+O contrato será documentado antes de ser implementado.
+Não será criada tabela genérica de medições nesta etapa.
+As tabelas atuais continuam sendo as fontes operacionais.
+O contrato orientará os adaptadores futuros.
+O cadastro de ativos será a referência para equipamento_id.
+PHB e KSTAR terão adaptadores distintos.
+O protocolo PHB não será reutilizado no KSTAR por suposição.
+A futura microrrede utilizará o mesmo envelope de metadados.
+Nenhuma comunicação de escrita será implementada.
+Qualquer mudança de schema usará migração 011 ou posterior.
+
+
+CRITÉRIOS PARA IMPLEMENTAÇÃO
+
+O contrato poderá ser transformado em código quando existirem:
+Mapa oficial da fonte.
+Equipamento identificado.
+Campos e unidades confirmados.
+Timestamp e granularidade documentados.
+Política de qualidade.
+Política de idempotência.
+Adaptador somente de leitura.
+Testes com dados conhecidos.
+Tratamento de perda e retomada.
+Registro de proveniência.
+Autorização para acesso físico ou API.
+
+
+CRITÉRIO DE CONCLUSÃO DO D.2
+
+O D.2 estará concluído quando o arquivo definir:
+Tipos de registros.
+Campos obrigatórios e opcionais.
+Convenção de variáveis.
+Unidades.
+Qualidade.
+Idempotência.
+Timestamps.
+Proveniência.
+Medições.
+Estados.
+Eventos.
+Alarmes.
+Regras por fonte.
+Validações.
+Resumo operacional.
+Decisões de implementação futura.
