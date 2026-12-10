@@ -1,0 +1,144 @@
+DECISAO SOBRE PERSISTENCIA DE REGISTROS NORMALIZADOS
+ProjetoIC - D.5.2
+Data: 10/12/2026
+
+1. DECISAO
+
+Recomendacao: Opcao B.
+
+Nao criar a migracao 011 nesta etapa. Reservar a persistencia normalizada para
+novas aquisicoes automaticas, somente depois da preparacao operacional e da
+autorizacao previstas para etapas futuras. Os dados historicos permanecem nas
+tabelas legadas, sem copia ou migracao em massa.
+
+A camada e um prototipo funcional e testado, nao uma ativacao operacional.
+Uma data de corte para novas aquisicoes devera ser definida antes da ativacao.
+
+2. MODELO TESTADO
+
+O schema de teste foi criado pelo repositorio SQLite, em bancos temporarios,
+com as tabelas:
+
+- registros_normalizados: chave natural unica por equipamento, timestamp UTC,
+  variavel e canal;
+- conflitos_registros_normalizados: valores concorrentes em estado pendente;
+- execucoes_ingestao: contexto, estado e contagens de cada lote.
+
+Foram criados indices por timestamp, equipamento, variavel, status de conflito
+e inicio de execucao. preparar_schema pode ser repetido sem recriar as tabelas.
+Nenhuma migracao ou tabela foi adicionada ao banco operacional.
+
+3. RESULTADOS FUNCIONAIS
+
+- Uma transacao explicita cobre cada lote normal. Erros inesperados revertem
+  registros e conflitos do lote.
+- O modo estrito reverte o lote inteiro ao detectar conflito. A execucao pode
+  ser registrada como revertida em uma transacao separada, sem preservar
+  registros ou conflitos parciais.
+- Repeticoes com a mesma chave e os mesmos campos semanticos sao contadas como
+  duplicatas, mesmo quando mudam arquivo, linha, transacao, horario de ingestao,
+  versao do adaptador ou metadados.
+- Diferencas semanticas em valor, unidade, qualidade, detalhes, valor/unidade
+  originais, escala ou deslocamento sao registradas como conflitos. O registro
+  principal existente nao e sobrescrito.
+- Se um lote novo contiver variantes conflitantes da mesma chave e ainda nao
+  houver registro principal, nenhuma variante e escolhida para a tabela
+  principal. As variantes adicionais sao registradas contra uma referencia
+  canonica apenas para comparacao; a referencia nao e inserida como vencedora.
+  A quantidade de comparacoes cresce linearmente com o numero de variantes.
+- O canal None e gravado como texto vazio e volta a None ao reconstruir o
+  RegistroNormalizado.
+- Dados sinteticos sao recusados por padrao e so podem ser persistidos com
+  autorizacao explicita. Um lote nao pode misturar dados sinteticos e reais.
+- O JSON e deterministico, preserva metadados e timestamps ISO 8601 com offset.
+- A importacao do modulo nao abre conexao SQLite. A conexao e sempre recebida
+  explicitamente pelo repositorio.
+
+4. TESTES
+
+Foram executados 28 testes especificos de persistencia e 269 testes na suite
+completa. A compilacao Python tambem passou.
+
+Os testes cobrem schema idempotente, lotes vazios, insercao, busca, chave
+natural, idempotencia, campos semanticos conflitantes, conflitos sem vencedor,
+modo estrito, rollback por falha injetada, dados sinteticos, serializacao,
+execucoes auditaveis, integracao com adaptadores PHB/KSTAR e lote de 1.000
+registros em uma unica transacao.
+
+5. VALIDACAO COM AMOSTRAS REAIS
+
+Foi usado somente um arquivo SQLite temporario sob C:\dev, removido ao final.
+As fontes CSV foram abertas pelos adaptadores em leitura.
+
+- PHB: janela UTC de 01/09/2025 a 03/09/2025, limite de 500 registros.
+- KSTAR: janela UTC de 01/07/2022 a 02/07/2022, limite de 500 registros.
+- Primeira persistencia: 500 registros PHB e 500 KSTAR inseridos.
+- Repeticao: 500 duplicatas PHB e 500 KSTAR reconhecidas.
+- Total persistido no teste: 1.000 registros em quatro execucoes.
+- Conflitos: nenhum nas amostras.
+- PRAGMA integrity_check: ok.
+- Arquivo SQLite temporario: 593.920 bytes, incluindo schema, indices e
+  execucoes; aproximadamente 594 bytes por registro nesta amostra.
+
+Uma extrapolacao linear para os 177.099 registros historicos PHB/KSTAR seria
+da ordem de 105 MB (aproximadamente 100 MiB). E somente uma estimativa de
+ordem de grandeza: tamanho dos valores, metadados, indices e paginas livres
+alteram o custo real.
+
+6. BANCO OPERACIONAL
+
+As verificacoes antes e depois foram feitas com conexao SQLite em modo
+somente-leitura.
+
+                         Antes        Depois
+phb_leitura               71.018       71.018
+kstar_leitura            106.081      106.081
+meteorologia_15min       123.936      123.937
+historico_alarmes            110          110
+PRAGMA user_version           10           10
+PRAGMA integrity_check       ok           ok
+Tamanho do arquivo       125.161.472 bytes nos dois momentos
+
+A variacao de uma linha em meteorologia_15min e compativel com a atividade
+automatica prevista no escopo. PHB, KSTAR, historico de alarmes, versao do
+schema e tamanho do banco permaneceram iguais. A validacao D.5 nao escreveu
+nesse banco, nao executou migracao e nao alterou tabelas legadas.
+
+7. CONVIVENCIA, BENEFICIOS E RISCOS
+
+Beneficios:
+
+- chave natural e transacao por lote tornam repeticoes seguras;
+- conflitos ficam auditaveis sem sobrescrever dados;
+- proveniencia, execucoes e timestamps ficam estruturados;
+- a conexao explicita evita abertura acidental de um caminho operacional;
+- os adaptadores PHB e KSTAR funcionam sem mudar o dashboard ou o pipeline
+  legado.
+
+Riscos e limites:
+
+- a persistencia generica cria um segundo modelo de dados e exige consultas,
+  manutencao, backups e politica de retencao;
+- copiar os historicos para esse modelo duplicaria dados ja mantidos em
+  phb_leitura e kstar_leitura;
+- a amostra de 1.000 linhas nao substitui teste de volume historico, concorrencia,
+  operacao prolongada ou recuperacao de falha de hardware;
+- nao foram testados adaptadores conectados a equipamentos, rede, API ou
+  barramento fisico;
+- nao ha resolucao automatica ou manual de conflitos nesta etapa;
+- o repositorio nao deve ser apontado ao banco operacional antes de uma
+  decisao posterior, migracao aprovada, plano de rollback e autorizacao.
+
+As tabelas legadas continuam sendo a fonte do dashboard e das consultas atuais.
+Futuras consultas combinadas devem explicitar a origem e evitar sobreposicao
+de periodos. Dados anteriores a uma futura data de corte permanecem no modelo
+legado; somente aquisicoes futuras autorizadas entram no modelo normalizado.
+
+8. CONCLUSAO
+
+O teste confirma que a persistencia SQLite controlada e tecnicamente viavel
+para novos lotes normalizados, mas nao demonstra necessidade de migrar o
+historico existente. Portanto, nao criar a migracao 011 agora. Reavaliar a
+persistencia de producao apos as etapas operacionais, definicao da data de
+corte, autorizacao de leitura e planejamento de convivência com as tabelas
+legadas.
