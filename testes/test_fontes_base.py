@@ -162,6 +162,19 @@ class TestRegistroNormalizado(unittest.TestCase):
         with self.assertRaises(ValueError):
             criar_registro(metadados={"campo_extra": "conteudo"})
 
+    def test_metadados_csv_controlados_sao_aceitos(self):
+        metadados = {
+            "coluna_origem": "pv1_w",
+            "fonte_csv_normalizado": True,
+            "estado_normalizado": "NORMAL",
+            "arquivo_nome": "normalizado.csv",
+            "arquivo_tamanho_bytes": 100,
+            "arquivo_sha256": "abc123",
+        }
+        registro = criar_registro(metadados=metadados)
+        self.assertEqual(registro.metadados["coluna_origem"], "pv1_w")
+        self.assertEqual(registro.metadados["estado_normalizado"], "NORMAL")
+
     def test_metadados_exigem_mapeamento(self):
         with self.assertRaises(TypeError):
             criar_registro(metadados=[("sintetico", True)])
