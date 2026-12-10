@@ -1,0 +1,224 @@
+D.6 - PLANO DE VISITA TECNICA PARA FONTES DE AQUISICAO
+ProjetoIC - IFES Campus Serra
+Estado do documento: planejamento; visita e autorizacoes pendentes
+
+1. OBJETIVO E LIMITES
+
+Preparar uma visita tecnica para documentar os ativos e suas interfaces antes
+de qualquer teste de comunicacao PHB ou KSTAR. A primeira visita e documental
+e visual. Este plano nao autoriza conexao, abertura de painel, desconexao de
+condutor, leitura de registradores ou alteracao de equipamento.
+
+Nao sera feito nesta etapa:
+
+- conexao a inversor, datalogger, rede ou barramento;
+- abertura de painel energizado;
+- desconexao ou movimentacao de cabos;
+- teste de registrador por tentativa e erro;
+- envio de comandos de escrita;
+- criacao de driver, tarefa agendada ou aquisicao automatica;
+- aplicacao de migracao no banco operacional.
+
+Qualquer atividade fisica posterior exige autorizacao especifica, responsavel
+tecnico presente e aprovacao dos criterios de liberacao.
+
+2. ESTADO ATUAL
+
+MAWS55
+- Aquisicao automatica operacional por FTP, em intervalo de 15 minutos,
+  conforme o estado de partida do projeto.
+- A visita PHB/KSTAR nao deve interromper a aquisicao MAWS55.
+
+PHB
+- Historico disponivel por relatorios manuais.
+- 71.018 registros em phb_leitura na verificacao somente-leitura do D.5.
+- Aquisicao automatica ainda indisponivel.
+- Topologia RS-485, mestre, mapa oficial e conversor ainda nao confirmados.
+- Nenhuma escrita em registradores autorizada.
+
+KSTAR
+- Historico disponivel por relatorios manuais.
+- 106.081 registros em kstar_leitura na verificacao somente-leitura do D.5.
+- Aquisicao automatica ainda indisponivel.
+- Protocolo, modelo fisico, interface e mapa oficial ainda pendentes.
+- Nao assumir que KSTAR utiliza o protocolo ou parametros PHB.
+- Relacao com a futura microrrede nao confirmada.
+
+MICRORREDE
+- Ainda nao construida.
+- Cadastro e arquitetura documental estao preparados; nenhum equipamento
+  existe para aquisicao real.
+
+PERSISTENCIA FUTURA
+- A camada D.5 foi validada somente em SQLite temporario.
+- A migracao 011 nao foi criada.
+- As tabelas legadas continuam operacionais.
+- Persistencia generica fica reservada para aquisicoes futuras autorizadas.
+
+3. PRINCIPIOS DE SEGURANCA
+
+1. Seguir as regras locais de seguranca do IFES e as exigencias aplicaveis da
+   NR-10, sob orientacao dos responsaveis qualificados.
+2. Ninguem sem qualificacao e autorizacao abrira painel eletrico. Nenhum painel
+   energizado sera aberto durante esta visita.
+3. Nao desconectar, inverter, identificar por tentativa ou movimentar condutores
+   RS-485 durante o levantamento inicial.
+4. Nao conectar dispositivo ao barramento antes de confirmar topologia, mestre
+   existente, interface e autorizacao.
+5. Nao conectar segundo mestre a barramento em uso sem desenho tecnico,
+   permissao expressa e avaliacao de impacto.
+6. Nao enviar escrita, setpoint, reset, comando ou funcao nao documentada.
+7. Nao testar endereco, registrador, baud rate ou paridade por tentativa e erro.
+8. Somente funcoes de leitura documentalmente autorizadas poderao ser avaliadas
+   em uma etapa posterior.
+9. Nao fotografar, versionar ou publicar credenciais, tokens ou senhas.
+10. Tratar numeros de serie como informacao operacional controlada.
+11. Evitar fotografias de pessoas, IPs, MACs, telas autenticadas e documentos
+    sensiveis desnecessarios.
+12. Toda conexao futura sera em janela aprovada e com responsavel tecnico
+    disponivel.
+13. Preservar integralmente a aquisicao MAWS55 e o monitoramento existente.
+14. Usar arquivo ou banco temporario em C:\dev nos primeiros testes; nao usar
+    dados\leituras.db para testes de comunicacao.
+15. O adaptador deve poder ser removido e o estado anterior restabelecido por
+    pessoa autorizada, sem reconfigurar o inversor.
+
+4. RESPONSAVEIS - PREENCHER ANTES DE QUALQUER ATIVIDADE
+
+Responsavel academico:
+Nome:
+Funcao:
+Contato institucional:
+Autorizacao concedida:
+Escopo autorizado:
+Data:
+
+Responsavel pelo laboratorio:
+Nome:
+Funcao:
+Contato institucional:
+Presenca durante eventual teste:
+Data:
+
+Responsavel pela instalacao eletrica:
+Nome:
+Qualificacao:
+Autorizacao para acesso a painel:
+Limites do acesso:
+Data:
+
+Responsavel pela comunicacao:
+Nome:
+Funcao:
+Equipamentos autorizados:
+Interfaces autorizadas:
+Limites do teste:
+Data:
+
+5. AUTORIZACAO - REGISTRO SEPARADO POR ATIVIDADE
+
+Marcar somente atividades aprovadas formalmente:
+
+[ ] Inspecao visual externa, sem abrir painel
+[ ] Fotografia de etiquetas, sem dados sensiveis
+[ ] Consulta de manuais e diagramas
+[ ] Levantamento visual de cabos e topologia
+[ ] Acesso a datalogger
+[ ] Teste de rede Ethernet
+[ ] Conexao de conversor RS-485
+[ ] Captura passiva de trafego
+[ ] Leitura Modbus documentada
+[ ] Exportacao ou consulta de API
+[ ] Outra atividade (descrever):
+
+Atividades explicitamente proibidas enquanto nao houver autorizacao especifica:
+
+- escrita em registradores, bobinas ou setpoints;
+- alteracao de limite de potencia, fator de potencia ou horario;
+- reinicializacao, partida, parada ou reset de alarmes;
+- mudanca de endereco, baud rate, paridade, firmware ou configuracao;
+- desconexao do sistema de monitoramento ou datalogger existente;
+- abertura de painel sem profissional qualificado e procedimento aprovado;
+- uso de credenciais em scripts ou documentos versionados.
+
+Autorizacao para fotografar nao implica autorizacao para conectar conversor.
+Autorizacao para inspecionar nao implica autorizacao para consultar
+registradores. Cada etapa deve ter aprovacao e responsavel identificados.
+
+6. SEQUENCIA DA VISITA
+
+Antes:
+- obter autorizacao institucional e identificar responsaveis;
+- confirmar acesso ao local, regras de seguranca e EPIs aplicaveis;
+- levar checklist impresso e material fotografico autorizado;
+- nao levar conversor para conexao na primeira visita, salvo aprovacao escrita;
+- preparar etiquetas temporarias nao invasivas, se autorizadas;
+- preparar local restrito em C:\dev para evidencias originais;
+- combinar que nenhuma pessoa desconectara cabos ou abrira painel.
+
+Durante:
+- realizar reuniao de seguranca e confirmar limites da autorizacao;
+- identificar visualmente equipamentos e etiquetas acessiveis;
+- fotografar apenas itens autorizados, enquadrando para evitar dados sensiveis;
+- registrar modelo aparente como pendente ate conferir etiqueta e manual;
+- desenhar a topologia observada sem tocar em condutores;
+- identificar datalogger, gateways e eventuais interfaces existentes;
+- nao desconectar, conectar, energizar, alterar ou consultar registradores;
+- interromper imediatamente se surgir risco ou atividade nao prevista.
+
+Depois:
+- armazenar originais em C:\dev\visita_tecnica\; nao copiar automaticamente
+  fotografias para o Git;
+- calcular hashes dos arquivos aprovados e manter registro separado;
+- criar versoes redigidas antes de qualquer publicacao institucional;
+- atualizar o checklist apenas com evidencias e estados de confirmacao;
+- manter informacoes desconhecidas como pendentes;
+- solicitar manuais e mapas oficiais aos fabricantes ou fornecedores;
+- classificar cada fonte segundo os estados do checklist;
+- obter aprovacao separada antes de propor qualquer teste fisico.
+
+7. ORGANIZACAO DE EVIDENCIAS
+
+Local de trabalho fora do Git:
+C:\dev\visita_tecnica\
+
+Subpastas sugeridas:
+phb\
+kstar\
+maws55\
+topologia\
+manuais\
+fotos_originais\
+fotos_redigidas\
+hashes\
+notas\
+
+No repositorio versionado, incluir somente conclusoes sem dados restritos,
+identificadores logicos, diagramas redigidos e referencias documentais
+permitidas. Nao versionar fotografias brutas, credenciais, numeros de serie,
+IPs ou MACs sem revisao e autorizacao.
+
+8. RESULTADO DA VISITA
+
+Para cada fonte, atribuir um estado sem presumir prontidao:
+
+PRONTA PARA TESTE
+Documentacao correta, autorizacao, interface e mapa confirmados.
+
+PRONTA APENAS PARA SIMULACAO
+Documentacao parcial, sem autorizacao ou acesso fisico.
+
+BLOQUEADA POR DOCUMENTACAO
+Falta manual, mapa ou confirmacao de modelo.
+
+BLOQUEADA POR TOPOLOGIA
+Mestre, barramento ou interface ainda desconhecidos.
+
+BLOQUEADA POR AUTORIZACAO
+Atividade fisica ou comunicacao sem aprovacao expressa.
+
+INDISPONIVEL
+Equipamento ou microrrede ainda nao existe.
+
+Nenhum estado deste documento autoriza automaticamente conexao ou producao.
+Os proximos passos devem ser aprovados como uma nova etapa.

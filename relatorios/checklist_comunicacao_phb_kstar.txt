@@ -1,0 +1,321 @@
+D.6 - CHECKLIST DE INVENTARIO E COMUNICACAO PHB/KSTAR
+ProjetoIC - IFES Campus Serra
+Estado: campos nao confirmados permanecem pendentes
+
+INSTRUCOES DE PREENCHIMENTO
+
+- Registrar somente observacoes sustentadas por evidencia.
+- Usar PENDENTE quando nao houver confirmacao suficiente.
+- Distinguir confirmacao documental, confirmacao de campo e confirmacao de
+  sistema.
+- Guardar fotografias e documentos originais fora do Git, em C:\dev.
+- Nao publicar numeros de serie, enderecos IP, MACs ou credenciais.
+- Nenhum campo preenchido autoriza escrita ou conexao.
+- Nao inferir modelo, protocolo, topologia, MPPT ou estado fisico por analogia.
+
+1. INVENTARIO PHB
+
+PHB INV01
+equipamento_id: phb-inv01
+fabricante: pendente
+modelo: pendente
+numero de serie: controlado; nao copiar para este documento versionado
+potencia AC nominal: pendente
+potencia DC maxima: pendente
+numero de MPPTs: pendente
+interface de comunicacao: pendente
+conectores visiveis: pendente
+endereco logico: pendente
+firmware e data da leitura: pendente
+localizacao fisica: pendente
+associacao com INV01 do portal: pendente
+evidencia e referencia restrita:
+estado de confirmacao:
+
+PHB INV02
+equipamento_id: phb-inv02
+fabricante: pendente
+modelo: pendente
+numero de serie: controlado; nao copiar para este documento versionado
+potencia AC nominal: pendente
+potencia DC maxima: pendente
+numero de MPPTs: pendente
+interface de comunicacao: pendente
+conectores visiveis: pendente
+endereco logico: pendente
+firmware e data da leitura: pendente
+localizacao fisica: pendente
+associacao com INV02 do portal: pendente
+evidencia e referencia restrita:
+estado de confirmacao:
+
+PHB INV03
+equipamento_id: phb-inv03
+fabricante: pendente
+modelo: pendente
+numero de serie: controlado; nao copiar para este documento versionado
+potencia AC nominal: pendente
+potencia DC maxima: pendente
+numero de MPPTs: pendente
+interface de comunicacao: pendente
+conectores visiveis: pendente
+endereco logico: pendente
+firmware e data da leitura: pendente
+localizacao fisica: pendente
+associacao com INV03 do portal: pendente
+evidencia e referencia restrita:
+estado de confirmacao:
+Observacao: zeros historicos de geracao nao confirmam falha ou desativacao.
+
+PHB INV04
+equipamento_id: phb-inv04
+fabricante: pendente
+modelo: pendente
+numero de serie: controlado; nao copiar para este documento versionado
+potencia AC nominal: pendente
+potencia DC maxima: pendente
+numero de MPPTs: pendente
+interface de comunicacao: pendente
+conectores visiveis: pendente
+endereco logico: pendente
+firmware e data da leitura: pendente
+localizacao fisica: pendente
+associacao com INV04 do portal: pendente
+evidencia e referencia restrita:
+estado de confirmacao:
+
+PHB DATALOGGER
+equipamento_id: phb-datalogger
+fabricante: pendente
+modelo: pendente
+alimentacao: pendente
+interface com inversores: pendente
+interface com rede: pendente
+protocolo: pendente
+papel no barramento: pendente
+mestre, escravo ou gateway: pendente; confirmar em manual/topologia
+terminacao e polarizacao: pendente
+endereco IP: informacao operacional restrita; nao publicar aqui
+porta: pendente
+credenciais: nao registrar neste checklist
+documento/fotografia de evidencia:
+responsavel pela confirmacao:
+
+2. ARRANJOS FOTOVOLTAICOS
+
+ARRANJO PHB
+equipamento_id sugerido: arranjo-phb
+marca dos modulos: pendente
+modelo e datasheet: pendente
+quantidade: hipotese historica de 425; nao confirmada
+potencia por modulo: hipotese historica de 330 Wp; nao confirmada
+potencia DC STC: hipoteses de 140,0 ou 140,25 kWp; nao confirmadas
+inclinacao: pendente
+azimute e convencao: pendente
+numero de strings: pendente
+modulos por string: pendente
+associacao strings x MPPT: pendente
+associacao MPPT x inversor: pendente
+evidencia de projeto/datasheet:
+estado de confirmacao:
+
+As hipoteses 425 x 330 Wp = 140,25 kWp e 140,0 kWp nao devem ser registradas
+como fatos no cadastro logico ate encontrar projeto ou datasheet aplicavel.
+
+ARRANJO KSTAR
+equipamento_id sugerido: arranjo-kstar
+existencia fisica: pendente de confirmacao
+marca e modelo dos modulos: pendente
+quantidade e potencia DC STC: pendentes
+inclinacao e azimute: pendentes
+strings associadas a PV1: pendente
+strings associadas a PV2: pendente
+strings associadas a PV3: pendente
+MPPTs e associacoes: pendentes; nao inferir pelo nome PV1/PV2/PV3
+documento/evidencia:
+estado de confirmacao:
+
+3. INVERSOR KSTAR
+
+KSTAR INV01
+equipamento_id: kstar-inv01
+fabricante: KSTAR sujeito a confirmacao pela etiqueta
+modelo: pendente
+numero de serie: controlado; nao copiar para documento versionado
+potencia AC nominal: historico/portal indica aproximadamente 5 kW; confirmar
+  pela etiqueta e datasheet do modelo instalado
+numero de MPPTs: pendente
+associacao de PV1: pendente
+associacao de PV2: pendente
+associacao de PV3: pendente
+interface fisica: pendente
+datalogger/gateway: pendente; confirmar existencia
+protocolo: pendente; nao presumir Modbus ou protocolo PHB
+endereco logico: pendente
+firmware e data da leitura: pendente
+estado fisico atual: pendente
+relacao com a futura microrrede: nao confirmada
+evidencia e estado de confirmacao:
+
+4. SENSORES MAWS55
+
+LPPYRA02
+equipamento_id: maws55-lppyra02
+fabricante: pendente de confirmacao documental
+modelo: LPPYRA02 conforme identificacao atual
+numero de serie: controlado; nao copiar para documento versionado
+posicao/coordenadas: pendentes
+altura: pendente
+inclinacao: pendente
+azimute: pendente
+nivelamento: pendente
+sombreamento/campo de visao: pendentes
+grandeza (GHI, POA ou outra): pendente de confirmacao
+unidade: pendente de confirmacao documental
+certificado/fator/data de calibracao: pendentes
+referencia de evidencia:
+
+LPNET14
+equipamento_id: maws55-lpnet14
+fabricante: pendente de confirmacao documental
+modelo: LPNET14 conforme identificacao atual
+numero de serie: controlado; nao copiar para documento versionado
+posicao/coordenadas: pendentes
+altura: pendente
+inclinacao: pendente
+azimute: pendente
+nivelamento/sombreamento: pendentes
+grandeza medida e unidade: pendentes de confirmacao documental
+certificado/fator/data de calibracao: pendentes
+referencia de evidencia:
+
+Fotografias autorizadas a considerar para cada sensor:
+visao ampla do local; fixacao; plano do sensor; obstaculos; orientacao;
+etiqueta sem expor serie; cabo e entrada na MAWS55.
+Guardar originais fora do Git. Revisar e redigir antes de compartilhar.
+
+5. TOPOLOGIA DE COMUNICACAO PHB / RS-485
+
+Existe barramento RS-485: SIM / NAO / PENDENTE
+Numero de segmentos: pendente
+Nos e ordem fisica: pendentes
+Mestre atual: pendente
+Gateway/datalogger atual: pendente
+Terminador em cada extremidade: pendente
+Polarizacao: pendente
+Identificacao A: pendente
+Identificacao B: pendente
+GND de referencia: pendente
+Blindagem/aterramento: pendentes
+Topologia: daisy chain / estrela / desconhecida
+Derivacoes e comprimento aproximado: pendentes
+Baud rate, paridade, data bits e stop bits: pendentes
+Enderecos logicos documentados: pendentes
+Manual/diagrama que confirma cada dado:
+Data e responsavel pelo levantamento:
+
+Nao confiar somente nas marcacoes A/B. Convencoes podem ser invertidas entre
+fabricantes. Confirmar nos documentos do equipamento e nao trocar condutores
+para experimentar. Nenhum condutor sera desconectado durante a primeira visita.
+
+6. REDE ETHERNET / GATEWAY
+
+Existe interface Ethernet: SIM / NAO / PENDENTE
+Fabricante/modelo do gateway: pendentes
+MAC: restrito, registrar somente com autorizacao
+IP: informacao operacional restrita; nao incluir em copia versionada
+DHCP ou estatico: pendente
+Porta e protocolo: pendentes
+Interface web/API/exportacao: pendente
+Modbus TCP: nao presumir; confirmar documentalmente
+Conexao com nuvem: pendente
+Firewall/VLAN e responsavel da rede: pendentes
+Restricao de acesso local:
+Evidencia e autorizacao:
+
+No documento versionado, usar somente: IP = INFORMACAO OPERACIONAL RESTRITA.
+Credenciais nao devem ser armazenadas neste checklist nem em scripts.
+
+7. DOCUMENTOS OFICIAIS A SOLICITAR
+
+PHB:
+- manual do modelo confirmado do inversor;
+- manual do datalogger realmente instalado;
+- mapa oficial aplicavel ao modelo e firmware;
+- configuracao/topologia aprovada pelo responsavel;
+- semantica de modos, unidades, escalas, ordem de bytes/palavras;
+- funcoes e frequencia de leitura permitidas.
+
+KSTAR:
+- manual do modelo confirmado;
+- manual do datalogger/gateway, se existir;
+- mapa oficial especifico para o modelo e firmware;
+- documentacao de portal, API ou exportacao local, se aplicavel;
+- semantica de PV1/PV2/PV3, unidades, escalas e timestamps.
+
+Para cada documento, preencher:
+Titulo:
+Fabricante/modelo aplicavel:
+Versao/data:
+Origem/URL ou fornecedor:
+Data de obtencao:
+Hash SHA-256:
+Restricao de distribuicao:
+Local restrito do original:
+
+Nao usar mapa de modelo parecido como se fosse o mesmo equipamento.
+
+8. REQUISITOS PARA AVALIACAO DO CONVERSOR
+
+Nao comprar nem conectar antes de confirmar a topologia e a interface. Avaliar:
+interface necessaria; isolacao galvanica; niveis eletricos; USB/Ethernet;
+alimentacao; RS-485 de dois/quatro fios; terminacao; protecao ESD/surtos;
+driver Windows; conector; taxa serial; comprimento e ambiente do cabo.
+
+Requisitos minimos recomendados:
+- isolacao galvanica e protecao contra surtos;
+- identificacao clara de A, B e GND;
+- driver compativel com Windows e documentacao tecnica;
+- configuracao serial compativel com os parametros oficialmente confirmados;
+- modo de recepcao/controle de transmissao adequado ao teste autorizado.
+
+A escolha final depende do inventario fisico e da topologia real.
+
+9. MATRIZ DE PENDENCIAS
+
+Ativo: phb-inv01
+modelo: pendente; manual: pendente; interface: pendente; protocolo: pendente;
+endereco: pendente; topologia: pendente; mapa: pendente; autorizacao: pendente;
+teste passivo: pendente; leitura autorizada: pendente; adaptador: BLOQUEADO.
+
+Ativo: phb-inv02
+modelo: pendente; manual: pendente; interface: pendente; protocolo: pendente;
+endereco: pendente; topologia: pendente; mapa: pendente; autorizacao: pendente;
+teste passivo: pendente; leitura autorizada: pendente; adaptador: BLOQUEADO.
+
+Ativo: phb-inv03
+modelo: pendente; manual: pendente; interface: pendente; protocolo: pendente;
+endereco: pendente; topologia: pendente; mapa: pendente; autorizacao: pendente;
+teste passivo: pendente; leitura autorizada: pendente; adaptador: BLOQUEADO.
+
+Ativo: phb-inv04
+modelo: pendente; manual: pendente; interface: pendente; protocolo: pendente;
+endereco: pendente; topologia: pendente; mapa: pendente; autorizacao: pendente;
+teste passivo: pendente; leitura autorizada: pendente; adaptador: BLOQUEADO.
+
+Ativo: phb-datalogger
+existencia/modelo: pendentes; papel/mestre: pendentes; manual/mapa:
+pendentes; topologia: pendente; adaptador: BLOQUEADO.
+
+Ativo: kstar-inv01
+modelo/protocolo/interface/mapa/endereco/topologia/autorizacao: pendentes;
+associacao PV1/PV2/PV3: pendente; adaptador: BLOQUEADO.
+
+Ativo: kstar-datalogger (se existir)
+existencia, fabricante, modelo, interface e protocolo: pendentes.
+
+Ativos: maws55-lppyra02, maws55-lpnet14
+posicao, orientacao, grandeza, unidade e calibracao: pendentes.
+
+Ativo: microrrede
+nao construida; ativos e topologia indisponiveis; conexao nao aplicavel.
