@@ -12,7 +12,15 @@ _FONTES_SISTEMA_PERMITIDAS = frozenset(
 )
 _PADRAO_EQUIPAMENTO_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _PADRAO_VARIAVEL = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*")
-_CHAVES_METADADOS_CONTROLADAS = frozenset({"sintetico"})
+_TIPOS_METADADOS_CONTROLADOS = {
+    "sintetico": bool,
+    "coluna_origem": str,
+    "fonte_csv_normalizado": bool,
+    "estado_normalizado": str,
+    "arquivo_sha256": str,
+    "arquivo_nome": str,
+    "arquivo_tamanho_bytes": int,
+}
 
 
 class TipoRegistro(str, Enum):
@@ -48,11 +56,19 @@ def _normalizar_metadados(metadados: Mapping[str, Any]) -> Mapping[str, Any]:
         raise TypeError("metadados deve ser um mapeamento.")
 
     copia = dict(metadados)
-    chaves_invalidas = set(copia) - _CHAVES_METADADOS_CONTROLADAS
+    chaves_invalidas = set(copia) - _TIPOS_METADADOS_CONTROLADOS.keys()
     if chaves_invalidas:
         raise ValueError("metadados contém chaves não controladas.")
-    if "sintetico" in copia and not isinstance(copia["sintetico"], bool):
-        raise TypeError("metadados.sintetico deve ser booleano.")
+    for chave, valor in copia.items():
+        tipo_esperado = _TIPOS_METADADOS_CONTROLADOS[chave]
+        if not isinstance(valor, tipo_esperado) or (
+            tipo_esperado is int and isinstance(valor, bool)
+        ):
+            raise TypeError(f"metadados.{chave} tem tipo inválido.")
+        if tipo_esperado is str and not valor.strip():
+            raise ValueError(f"metadados.{chave} não pode ser vazio.")
+        if chave == "arquivo_tamanho_bytes" and valor < 0:
+            raise ValueError("metadados.arquivo_tamanho_bytes não pode ser negativo.")
 
     return MappingProxyType(copia)
 
