@@ -36,6 +36,7 @@ A aquisição e a análise meteorológica estão operacionais. Os históricos PH
 | KSTAR no banco | ✅ | 106.081 registros; origem ainda manual por relatórios exportados; portal Online em instantâneo relatado em 14/12, sem provar estado contínuo |
 | Histórico de alarmes | 🟡 | 107 eventos no snapshot de 02/12/2026: 104 meteorológicos, 2 PHB e 1 KSTAR; CLI idempotente; primeira execução natural da tarefa diária ainda não confirmada |
 | Dashboard | ✅ | Páginas originais mais Meteorologia, Histórico PHB, Histórico KSTAR e Histórico de Alarmes validadas no banco real |
+| Interoperabilidade (Fase 11) | 🟡 | Bloco E.2 validado em ambiente isolado; fluxo comum PHB/KSTAR testado com CSV sintético e SQLite temporário; sem homologação operacional |
 | Usina x meteorologia e PR | 🟡 | `PR_GHI_experimental_v1` mantém 140,0 kWp; estimativa documental DC STC PHB de 140,25 kWp relatada em 14/12; PR continua experimental |
 | Modbus PHB | ⬜ | Sem conversor/teste físico; mapa oficial e topologia RS-485 pendentes |
 | KSTAR automático / microrrede | ⬜ | KSTAR é atualmente uma fonte separada; protocolo não confirmado e microrrede ainda não construída |
@@ -392,7 +393,7 @@ Também faltam referências rastreáveis para os novos atributos relatados, iden
 | 8. Usina e comunicação | 2, 4 | 🟡 preparação | cadastro e preparação documental atualizados; aquisição PHB bloqueada por confirmação física, topologia, mapa oficial, conversor e autorização |
 | 9. Microrrede | 2, 3, 4 | ⬜ | KSTAR histórico integrado; aquisição automática e microrrede física pendentes |
 | 10. Integração científica | 6 | 🟡 | estimativa documental PHB de 140,25 kWp registrada; PR GHI experimental segue 140,0 kWp; POA é frente experimental separada; faltam validações científicas |
-| 11. Interoperabilidade | 7 | 🟡 | banco, timestamps e cadastro lógico integrados/documentados; faltam unidades oficiais e validação das comunicações futuras |
+| 11. Interoperabilidade | 7 | 🟡 | Bloco E.2 validou contrato, adaptadores CSV PHB/KSTAR e persistência somente em ambiente temporário; cadastro continua documental, MAWS55 segue no pipeline legado e comunicações físicas/integração de produção não foram homologadas |
 | 12. Publicação | 5 | ⬜ | deploy, HTTPS, domínio, backup e monitoramento após estabilidade |
 | 13. Relatórios dos inversores | 2, 4, 7 | ✅ | 177.099 registros ativos; migrações 005 a 010; páginas e alarmes validados |
 
@@ -507,6 +508,33 @@ foram alterados nesta etapa.
 As fontes originais das evidências precisam de referência rastreável antes de
 promover atributos classificados como `informado_usuario` para confirmados.
 
+## Bloco E.2 - Validação da interoperabilidade (Fase 11)
+
+**Estado:** validação técnica documental concluída em ambiente isolado. A Fase 11
+permanece parcialmente validada; não há homologação operacional.
+
+- E.2.1 auditou contrato, adaptadores CSV PHB/KSTAR, fontes simuladas,
+  persistência temporária, pipeline legado MAWS55 e cobertura de testes.
+- E.2.2 aprovou 93 testes: 65 de fontes/contrato e 28 de persistência. Fluxos
+  sintéticos PHB e KSTAR foram persistidos em SQLite temporário; reexecução,
+  conflito, preservação do registro original e rollback estrito foram verificados.
+- E.2.3-A aprovou 28 testes de persistência e verificou reexecução integral,
+  lote ampliado, falha controlada, reabertura de arquivo temporário,
+  `PRAGMA integrity_check` e recuperação após encerramento abrupto em subprocesso.
+  Não foram simuladas falhas físicas de armazenamento ou queda real de energia.
+- E.2.3-B aprovou como política futura a alternativa A: SHA-256 validado nos
+  metadados do registro, nome lógico e linha do arquivo, associação futura ao
+  ID da execução e ausência de caminho absoluto como identidade. A política
+  ainda não foi implementada; o histórico de múltiplas origens fica adiado.
+- E.2.4 registra os resultados em
+  [`validacao_interoperabilidade_e2.md`](./validacao_interoperabilidade_e2.md).
+
+Não houve alteração de código de produção, banco operacional ou migrações. A
+migração 011 continua bloqueada. Permanecem pendentes a integração futura da
+MAWS55 ao contrato comum, aquisição física PHB/KSTAR, validação dos IDs contra
+o cadastro em runtime, implementação da proveniência aprovada e integração de
+produção.
+
 ## Preparação paralela da Fase 8 - PHB e RS-485
 
 Mesmo sem conversor:
@@ -563,4 +591,6 @@ Depois da construção:
    sem misturar mudanças funcionais com documentação.
 9. Iniciar aquisição automática somente após validação física e protocolar,
    testes somente leitura, aprovação e decisão operacional separada.
-10. Avançar para interoperabilidade integrada e publicação após estabilidade.
+10. Manter a Fase 11 como parcialmente validada; somente propor integração de
+    produção após implementar e testar a proveniência aprovada, confirmar os
+    IDs e fechar os requisitos físicos, protocolar e operacionais das fontes.
