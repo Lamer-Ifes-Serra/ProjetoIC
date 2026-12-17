@@ -1,6 +1,6 @@
 ﻿# Plano Mestre do ProjetoIC (pós-carga)
 
-**Atualizado em:** 02/12/2026
+**Atualizado em:** 17/12/2026
 **Responsável:** Nicolas Soares Nascimento
 **Projeto:** ProjetoIC - IFES Campus Serra
 
@@ -32,17 +32,119 @@ A aquisição e a análise meteorológica estão operacionais. Os históricos PH
 | Lacunas da estação | ✅ | Reais e não preenchidas; contagem depende do snapshot. Em 02/12/2026 havia 104 lacunas |
 | Banco e migrações 001 a 010 | ✅ | Versão: 10 no banco operacional; migração aplicada nunca é alterada; a 010 corrigiu aditivamente `temperatura_c` da PHB |
 | Banco operacional fora do Git | ✅ | `dados/leituras.db` é local e ignorado; schema e migrações são versionados |
-| PHB no banco | ✅ | 71.018 registros; 33.552 com `temperatura_c`; origem ainda manual por relatórios exportados |
-| KSTAR no banco | ✅ | 106.081 registros; origem ainda manual por relatórios exportados |
+| PHB no banco | ✅ | 71.018 registros; 33.552 com `temperatura_c`; origem ainda manual por relatórios exportados; evidências de equipamentos/arranjos relatadas em 14/12, associação física pendente |
+| KSTAR no banco | ✅ | 106.081 registros; origem ainda manual por relatórios exportados; portal Online em instantâneo relatado em 14/12, sem provar estado contínuo |
 | Histórico de alarmes | 🟡 | 107 eventos no snapshot de 02/12/2026: 104 meteorológicos, 2 PHB e 1 KSTAR; CLI idempotente; primeira execução natural da tarefa diária ainda não confirmada |
 | Dashboard | ✅ | Páginas originais mais Meteorologia, Histórico PHB, Histórico KSTAR e Histórico de Alarmes validadas no banco real |
-| Usina x meteorologia e PR | 🟡 | Código existente; metodologia científica ainda precisa de revisão |
+| Usina x meteorologia e PR | 🟡 | `PR_GHI_experimental_v1` mantém 140,0 kWp; estimativa documental DC STC PHB de 140,25 kWp relatada em 14/12; PR continua experimental |
 | Modbus PHB | ⬜ | Sem conversor/teste físico; mapa oficial e topologia RS-485 pendentes |
 | KSTAR automático / microrrede | ⬜ | KSTAR é atualmente uma fonte separada; protocolo não confirmado e microrrede ainda não construída |
 | README e documentação ativa | 🟡 | README bilíngue existente; deve refletir banco versão 10, páginas novas, migrações 005 a 010 e fontes ainda manuais |
 | Credencial FTP | ⚠️ | Risco aceito temporariamente; `config.env` fora do Git e varredura de segredos limpa |
 | Descoberta automática do `config.env` | ⚠️ | Dívida técnica; usar `--config` absoluto no ambiente validado |
 | Organização / nome institucional | ✅ | Lames Ifes Serra; slug GitHub `Lamer-Ifes-Serra`; repositório `Lamer-Ifes-Serra/ProjetoIC` |
+
+## Consolidação de evidências de 14/12/2026 (E.1)
+
+As novas informações foram relatadas pelo usuário como obtidas em 14/12/2026.
+Os documentos de origem, etiquetas e capturas do portal não foram anexados ou
+referenciados nesta atualização. Portanto, os fatos abaixo ficam classificados
+como `informado_usuario` até a referência da fonte original; cálculos derivados
+ficam como `inferido`. Não há nova confirmação de campo. Registrar a referência
+ou hash dos documentos quando disponíveis, sem versionar credenciais, números
+de série ou dados de rede restritos.
+
+### PHB
+
+- Módulos indicados documentalmente: Jinko JKM330M-72-V; 425 unidades de
+  330 Wp; inclinação informada de 12° e azimute informado de 0° Norte. Etiquetas,
+  distribuição física, strings e orientação ainda não foram inspecionadas.
+- Melhor estimativa documental de potência DC STC: 140,25 kWp, cálculo
+  `425 × 330 Wp = 140.250 Wp` (`inferido` a partir de dados
+  `informado_usuario`).
+- Potência AC nominal total indicada: 119 kW. Este valor é AC e não deve ser
+  confundido com a potência DC STC de 140,25 kWp.
+- Distribuição documental informada:
+
+  | Inversor | Modelo indicado | Módulos | Potência DC STC calculada |
+  |---|---|---:|---:|
+  | INV01 | PHB35K-MT | 128 | 42,24 kWp |
+  | INV02 | PHB35K-MT | 128 | 42,24 kWp |
+  | INV03 | PHB35K-MT | 112 | 36,96 kWp |
+  | INV04 | PHB14K-DT, conforme interpretação documental adotada | 57 | 18,81 kWp |
+
+- Os módulos totalizam 425 e as potências DC calculadas totalizam 140,25 kWp.
+  A correspondência física entre inversores, telhados, módulos e strings segue
+  pendente. Preservar a ressalva sobre as divergências entre a documentação e
+  o TCC; não declarar que foram resolvidas sem revisar as fontes originais.
+- Correção aritmética: 29 módulos de 330 Wp representam 9,57 kWp DC STC.
+- Instantâneo do portal relatado em 14/12: quatro dispositivos exibidos como
+  Running, potência instantânea conjunta de 87,04 kW e energia diária exibida
+  de 355,70 kWh. São valores momentâneos do portal, não potência instalada nem
+  série histórica, e não comprovam estado operacional permanente dos quatro
+  ativos.
+
+### KSTAR
+
+- O portal foi relatado exibindo modelo 5KDM, potência AC nominal de 5 kW,
+  estado Online e endereço de comunicação 1 em 14/12/2026. A classificação é
+  `informado_usuario` sobre um instantâneo; confirmar o modelo pela etiqueta.
+- O endereço 1 exibido não é necessariamente o endereço Modbus físico. Protocolo,
+  interface e mapa oficial continuam pendentes.
+- Coordenadas cadastradas no portal: latitude -20.198010 e longitude
+  -40.217787; localização indicada: Serra, Espírito Santo. São dados de cadastro
+  relatados, não levantamento geodésico independente.
+- Quantidade preliminar de módulos informada: 14. Marca, modelo e potência DC
+  STC são desconhecidos. PV2 é provavelmente conectado (`inferido`), ainda sem
+  confirmação física. Não presumir que os módulos sejam iguais aos da PHB nem
+  que PV1/PV2/PV3 sejam MPPTs independentes.
+- A cobertura dos relatórios KSTAR disponíveis termina em 30/10/2026, enquanto
+  o portal foi relatado Online em 14/12. Não afirmar que o equipamento
+  permaneceu offline desde 30/10/2026.
+
+### MAWS55 e implicações científicas
+
+- Material apresentado indica LPPYRA02 como piranômetro principal Delta OHM,
+  instalado horizontalmente e medindo GHI; indica LPNET14 como radiômetro
+  secundário Delta OHM, também horizontal e com medição GHI. Esses atributos
+  ficam `informado_usuario` até referência e revisão do material de origem.
+- O material informa ausência de sensor POA no plano dos módulos; não é
+  verificação metrológica independente. Certificados e fatores de calibração
+  permanecem pendentes. Não tratar GHI como POA.
+- `PR_GHI_experimental_v1` permanece com o padrão anterior de 140,0 kWp até
+  decisão explícita; o E.1 não altera o PR nem seus cálculos. A diferença entre
+  140,0 e 140,25 kWp é aproximadamente 0,1786% relativamente a 140,0 kWp, não
+  0,1786 ponto percentual de PR.
+- A modelagem POA é uma frente experimental separada. Parâmetros disponíveis
+  para estudo, ainda sujeitos à validação da fonte: inclinação PHB 12°, azimute
+  0° Norte, coordenadas cadastradas no KSTAR e indicação de GHI pelos sensores.
+- Não declarar PR oficial e não implementar `pvlib` nesta consolidação.
+
+### Pendências priorizadas e classificação
+
+Prioritárias:
+
+- etiquetas e datasheets dos módulos PHB e KSTAR;
+- quantidade e ligação dos módulos KSTAR, inclusive associação com PV2;
+- geometria física dos arranjos e convenção do azimute;
+- associação dos inversores PHB aos telhados, módulos e strings;
+- posição física e nivelamento dos sensores MAWS55;
+- certificados e fatores de calibração dos sensores.
+
+Difíceis ou improváveis, sem impedir análises científicas exploratórias:
+
+- diagrama unifilar original;
+- certificados históricos de calibração;
+- semântica temporal oficial da energia;
+- regra original que gerou `modo_inferido`;
+- albedo medido;
+- mapas oficiais de registradores.
+
+A ausência desses itens pode limitar interpretação e precisão, mas não impede
+análises exploratórias claramente identificadas como tais. A comunicação física
+permanece bloqueada até haver documentação aplicável, topologia confirmada e
+autorização específica. `confirmado_campo` só poderá ser usado após inspeção
+física documentada.
 
 ## Estado operacional validado em 01/12/2026
 
@@ -148,9 +250,10 @@ Já existem 56 variáveis, histórico e aquisição automática. Ainda faltam:
 - significado de SPF e de `temp_int_c`;
 - validação dos valores negativos de radiação IV, SPF, líquida e refletida;
 - confirmação se o timestamp representa início, fim ou instante central do intervalo;
-- calibração e seleção do sensor de irradiância para análises científicas;
-- irradiância no plano dos módulos, POA;
-- inclinação e azimute dos arranjos;
+- referência documental, posição física e nivelamento dos sensores de irradiância;
+- certificados e fatores de calibração e seleção validada do sensor para análises científicas;
+- irradiância no plano dos módulos, POA; o material apresentado informa ausência de sensor POA, ainda sem verificação metrológica independente;
+- confirmação física da inclinação de 12° e azimute informado de 0° Norte dos arranjos;
 - critério mínimo de cobertura para Performance Ratio.
 
 Variáveis sem regra validada permanecem como dados brutos. Lacunas reais não são interpoladas.
@@ -165,10 +268,11 @@ Os dados representam a resultante da usina, não séries temporais separadas de 
 - tensão, corrente e frequência AC completas;
 - potência reativa, fator de potência e rendimento;
 - temperatura individual dos quatro equipamentos;
-- associação física documentada entre INV01-INV04 e os equipamentos;
-- confirmação documental definitiva do INV04;
+- associação física documentada entre INV01-INV04, telhados, módulos e strings; a distribuição documental informada não substitui essa confirmação;
+- confirmação por etiqueta/datasheet dos modelos PHB35K-MT (INV01-INV03) e PHB14K-DT (INV04, conforme interpretação documental informada);
+- etiquetas e datasheet dos módulos Jinko JKM330M-72-V e confirmação física dos 425 módulos;
 - mapa de módulos, strings e MPPTs;
-- diagrama unifilar atualizado;
+- diagrama unifilar atualizado, original ainda não localizado;
 - mapa oficial de registradores Modbus;
 - endereços, baud rate, paridade e stop bits;
 - topologia, terminação, polarização e mestre atual do RS-485.
@@ -176,11 +280,15 @@ Os dados representam a resultante da usina, não séries temporais separadas de 
 Pendências de qualidade:
 
 - explicar 8.516 linhas com 3 inversores ativos;
-- investigar diferenças contra o portal em out/2025 e mar, jun e jul/2026;
+- manter a ressalva: as diferenças alegadas contra o portal em out/2025 e mar, jun e jul/2026 não foram resolvidas pelo instantâneo de 14/12/2026;
 - definir tolerância reprodutível para divergência energia x potência;
 - investigar a origem dos zeros atribuídos ao INV03 entre 2020 e 2024.
 
 Ausências antes do início da potência e da energia permanecem `NULL`, não zero.
+Melhor estimativa documental da potência DC STC: 140,25 kWp (425 × 330 Wp),
+derivada de informações relatadas e ainda sem confirmação de campo. Os 119 kW
+indicados referem-se à potência AC nominal total. O `PR_GHI_experimental_v1`
+mantém 140,0 kWp até decisão explícita.
 
 ### KSTAR
 
@@ -194,11 +302,25 @@ Já existem potência, energia, PV1/PV2/PV3, temperatura parcial, modos e marcad
 - tensão, corrente e frequência AC completas;
 - potência reativa, fator de potência, rendimento e estado detalhado da rede;
 - motivo de estados offline e logs de comunicação;
+- etiquetas e documentação dos 14 módulos preliminarmente informados; marca,
+  modelo e potência DC STC permanecem desconhecidos;
+- ligação física dos módulos e associação a PV1/PV2/PV3; PV2 é apenas uma
+  hipótese informada como provável;
+- confirmação por etiqueta do modelo 5KDM e da potência AC nominal de 5 kW
+  exibidos pelo portal;
+- confirmação do endereço físico; o endereço 1 exibido no portal não prova
+  endereço Modbus;
+- revisar as coordenadas do portal (-20.198010, -40.217787) como referência
+  cadastrada, não levantamento geodésico independente;
 - protocolo oficial e mapa de registradores;
 - interface física, parâmetros seriais e acesso autorizado ao datalogger;
 - aquisição automática.
 
-A ausência após 30/10/2026 não comprova equipamento offline. `offline_provavel` não deve ser gerado enquanto não houver frequência esperada de aquisição automática.
+A fonte de relatórios disponível termina em 30/10/2026, mas um instantâneo do
+portal foi relatado Online em 14/12/2026. A ausência de relatórios nesse
+intervalo não comprova equipamento offline nem continuidade de estado.
+`offline_provavel` não deve ser gerado enquanto não houver frequência esperada
+de aquisição automática.
 
 ### Microrrede
 
@@ -231,17 +353,17 @@ Cada fonte automática futura deve preservar:
 - arquivo ou transação de origem;
 - data de ingestão.
 
-Também faltam cadastro formal dos ativos, identificação física de INV01-INV04, unidades oficiais, fatores de escala, códigos inválidos, resolução, precisão, sincronização de relógios e comportamento em perda/recuperação de comunicação.
+Também faltam referências rastreáveis para os novos atributos relatados, identificação física de INV01-INV04, unidades oficiais, fatores de escala, códigos inválidos, resolução, precisão, sincronização de relógios e comportamento em perda/recuperação de comunicação. O cadastro lógico documental existe; a confirmação física dos ativos permanece pendente.
 
 ### Resumo das lacunas por fonte
 
 | Fonte | Dados existentes | Principal lacuna |
 |---|---|---|
-| MAWS55 | 56 variáveis, histórico e aquisição automática | documentação dos sensores, POA e critérios científicos |
-| PHB | 71.018 registros agregados | dados individuais dos quatro inversores e aquisição automática |
-| KSTAR | 106.081 registros e três entradas PV | períodos ausentes, códigos de falha, protocolo e aquisição automática |
+| MAWS55 | 56 variáveis, histórico e aquisição automática; material relatado indica sensores GHI horizontais | referência documental, posição/nivelamento e calibração; POA não verificada independentemente |
+| PHB | 71.018 registros agregados; melhor estimativa documental DC STC 140,25 kWp; instantâneo de portal relatado em 14/12 | associação física, etiquetas/datasheet e aquisição automática |
+| KSTAR | 106.081 registros; modelo 5KDM e Online em instantâneo de portal relatado em 14/12 | módulos preliminarmente informados, ligação, protocolo, mapa e aquisição automática |
 | Microrrede | ainda não operacional | arquitetura física, equipamentos, medições e comunicação |
-| Integração | banco, UTC, qualidade e dashboard | cadastro de ativos, unidades oficiais e contrato das fontes automáticas |
+| Integração | banco, UTC, qualidade, dashboard e cadastro lógico documental | confirmar evidências físicas, unidades oficiais e comunicações futuras |
 
 ## Alinhamento com o Plano de Trabalho oficial
 
@@ -249,7 +371,7 @@ Também faltam cadastro formal dos ativos, identificação física de INV01-INV0
 |---:|---|---:|---|---|
 | 1 | Pesquisa sobre comunicação, protocolos e integração | 🟢 avançada | Dicionário técnico e decisões arquiteturais | Revisão bibliográfica formal |
 | 2 | Mapear comunicação de usina, estação e microrrede | 🟡 | MAWS55/FTP operacional; portais e exportações conhecidos | PHB físico/Modbus; KSTAR automático; microrrede |
-| 3 | Definir dados essenciais | 🟢 | 56 variáveis, qualidade, PHB, KSTAR e alarmes | cadastro formal e dados da microrrede |
+| 3 | Definir dados essenciais | 🟢 | 56 variáveis, qualidade, PHB, KSTAR, alarmes e cadastro lógico documental | confirmar evidências físicas e dados da microrrede |
 | 4 | Projetar protocolo/interface de integração | 🟡 | FTP, arquivos normalizados, banco e contrato preliminar | aquisições automáticas PHB/KSTAR e microrrede |
 | 5 | Sistema web que centraliza os dados | 🟢 | dashboard validado com meteorologia, PHB, KSTAR e alarmes | deploy, monitoramento e acesso público |
 | 6 | Modelo computacional da rede integrada | 🟡 | PR inicial, correlações e qualidade | revisão científica, geração esperada e modelo completo |
@@ -267,10 +389,10 @@ Também faltam cadastro formal dos ativos, identificação física de INV01-INV0
 | 5. Executar o que já existe | 5, 7 | ✅ | dashboard validado e erros de cobertura corrigidos |
 | 6. Meteorologia no dashboard | 3, 5 | ✅ | consultas independentes, escalas, vento circular, precipitação acumulada, lacunas e diário |
 | 7. Histórico de alarmes | 3, 5 | ✅ | ativo no banco real; 107 alarmes no snapshot de 02/12; CLI e agendamento diário ativos; critérios adicionais pendentes |
-| 8. Usina e comunicação | 2, 4 | 🟡 preparação | aquisição automática bloqueada por topologia, mapa oficial, conversor e autorização |
+| 8. Usina e comunicação | 2, 4 | 🟡 preparação | cadastro e preparação documental atualizados; aquisição PHB bloqueada por confirmação física, topologia, mapa oficial, conversor e autorização |
 | 9. Microrrede | 2, 3, 4 | ⬜ | KSTAR histórico integrado; aquisição automática e microrrede física pendentes |
-| 10. Integração científica | 6 | 🟡 | pode avançar com dados históricos de 2025 em diante; faltam revisão de PR, POA, pvlib e geração esperada |
-| 11. Interoperabilidade | 7 | 🟡 | banco e timestamps integrados; faltam unidades oficiais, cadastro dos ativos e validação das comunicações futuras |
+| 10. Integração científica | 6 | 🟡 | estimativa documental PHB de 140,25 kWp registrada; PR GHI experimental segue 140,0 kWp; POA é frente experimental separada; faltam validações científicas |
+| 11. Interoperabilidade | 7 | 🟡 | banco, timestamps e cadastro lógico integrados/documentados; faltam unidades oficiais e validação das comunicações futuras |
 | 12. Publicação | 5 | ⬜ | deploy, HTTPS, domínio, backup e monitoramento após estabilidade |
 | 13. Relatórios dos inversores | 2, 4, 7 | ✅ | 177.099 registros ativos; migrações 005 a 010; páginas e alarmes validados |
 
@@ -279,9 +401,11 @@ Também faltam cadastro formal dos ativos, identificação física de INV01-INV0
 | Decisão ou risco | Bloqueia | Regra ou recomendação |
 |---|---|---|
 | Conversor, topologia e permissão PHB | Fase 8 | somente leitura; não conectar segundo mestre sem confirmar a topologia |
-| Protocolo KSTAR | Fase 9 | não assumir compatibilidade com PHB/GoodWe |
+| Etiquetas, topologia e autorização PHB/KSTAR | Fases 8 e 9 | dados documentais relatados não substituem inspeção, mapa aplicável ou autorização; comunicação física continua bloqueada |
+| Protocolo KSTAR | Fase 9 | modelo 5KDM e endereço 1 foram relatados no portal; não assumir protocolo ou endereço Modbus físico nem compatibilidade com PHB/GoodWe |
 | Microrrede ainda não construída | Fase 9 | preparar contrato e cadastro; não inventar dados ou arquitetura física |
-| PR com 140,25 kWp | Fase 10 | confirmar marca, datasheet, inclinação e azimute |
+| Estimativa PHB de 140,25 kWp versus parâmetro PR | Fase 10 | manter `PR_GHI_experimental_v1` em 140,0 kWp até decisão explícita; diferença relativa de capacidade é cerca de 0,1786%, não pontos percentuais de PR |
+| Dados POA e metrologia | Fase 10 | modelagem POA é experimental; confirmar posição, geometria e calibração; não declarar PR oficial |
 | Senha FTP exposta anteriormente | nenhuma, risco aceito | manter `config.env` fora do Git e planejar conta exclusiva de leitura |
 | Plano e README podem divergir | documentação | Markdown do Plano Mestre é a fonte editável; PDFs são exportações |
 
@@ -340,24 +464,48 @@ Regras permanentes:
    - cobertura mínima;
    - tratamento de lacunas;
    - unidades.
-4. Confirmar marca, modelo e datasheet dos módulos.
-5. Registrar inclinação e azimute dos arranjos.
-6. Implementar posição solar e geração esperada com `pvlib`.
-7. Comparar potência esperada com PHB apenas no período válido.
-8. Analisar desvios, anomalias e dias meteorologicamente semelhantes.
-9. Nunca interpretar ausência de potência anterior a 2025 como geração zero.
+4. Referenciar e validar as informações documentais dos módulos PHB; melhor
+   estimativa atual: 140,25 kWp DC STC, ainda sem confirmação de campo.
+5. Validar fisicamente inclinação e azimute informados (12° e 0° Norte).
+6. Manter `PR_GHI_experimental_v1` com 140,0 kWp até decisão explícita.
+7. Tratar POA como frente experimental separada; não implementar `pvlib` nesta
+   consolidação documental.
+8. Após revisão metodológica, comparar geração esperada com PHB apenas no
+   período válido e analisar desvios/dias semelhantes.
+9. Nunca declarar PR oficial nem interpretar ausência de potência anterior a
+   2025 como geração zero.
 
-## Bloco D - Preparar aquisições futuras sem depender do protocolo disponível
+## Bloco D - Preparação de aquisições futuras
 
-1. Criar cadastro lógico de ativos com identificador, fabricante, modelo, local, potência, protocolo, endereço e data de instalação.
-2. Definir contrato comum de ingestão com UTC, origem, equipamento, variável, unidade, valor, qualidade e referência.
-3. Criar interfaces de software sem inventar registradores:
-   - `FontePHB`;
-   - `FonteKSTAR`;
-   - `FonteMicrorrede`.
-4. Preservar granularidade, idempotência e rastreabilidade.
-5. Fazer agregação apenas em views e consultas.
-6. Reservar mudanças estruturais para migração 011 ou superior.
+**Estado:** concluído documental e experimentalmente, sem aquisição física.
+
+- D.1 cadastro lógico de ativos;
+- D.2 contrato comum de ingestão;
+- D.3 interfaces de fontes;
+- D.4 adaptadores PHB/KSTAR para arquivos;
+- D.5 persistência validada somente em banco temporário, sem migração 011;
+- D.6 preparação documental da visita e dos testes futuros.
+
+O D.6 não autorizou conexão. As tabelas legadas continuam operacionais e a
+persistência genérica permanece reservada para aquisições futuras autorizadas.
+
+## Bloco E.1 - Consolidar evidências de 14/12/2026
+
+**Estado:** consolidação documental realizada; a referência das fontes originais
+das evidências ainda está pendente. Somente o Plano Mestre e o cadastro lógico
+foram alterados nesta etapa.
+
+- Registrar informações PHB, KSTAR e MAWS55 com classificação e origem.
+- Manter separadas potência DC STC, potência AC nominal e valores instantâneos
+  do portal.
+- Preservar pendências de inspeção física, etiquetas, calibração, mapas oficiais
+  e topologia.
+- Manter os parâmetros de `PR_GHI_experimental_v1` em 140,0 kWp até decisão
+  explícita; não declarar PR oficial nem implementar `pvlib` nesta etapa.
+- Não modificar código, dashboard, banco, migrações ou cálculos do PR.
+
+As fontes originais das evidências precisam de referência rastreável antes de
+promover atributos classificados como `informado_usuario` para confirmados.
 
 ## Preparação paralela da Fase 8 - PHB e RS-485
 
@@ -397,16 +545,22 @@ Depois da construção:
 
 ## Próximos passos, nesta ordem
 
-1. Confirmar este Plano Mestre e sua fonte única na `main`.
-2. Atualizar os READMEs para o estado operacional da versão 10.
-3. Definir formalmente que `modo_inferido` permanece indicador de qualidade, e não alarme automático.
-4. Fechar os critérios pendentes de alarmes e qualidade.
-5. Investigar diferenças dos relatórios e materiais adicionais do ZIP.
-6. Criar cadastro lógico dos ativos e contrato das futuras fontes.
-7. Iniciar a Fase 10 com dados PHB de 2025 em diante.
-8. Preparar visita técnica e documentação da Fase 8.
-9. Obter modelo, topologia, mapa oficial, autorização e conversor.
-10. Executar teste PHB exclusivamente de leitura.
-11. Preparar a Fase 9 sem assumir protocolo igual ao PHB.
-12. Iniciar aquisição automática somente após validação física e protocolar.
-13. Avançar para interoperabilidade integrada e publicação.
+1. Arquivar/referenciar os documentos e capturas de 14/12 que sustentam os
+   atributos `informado_usuario`, sem incluir conteúdo sensível no Git.
+2. Confirmar etiquetas e datasheets dos módulos e inversores PHB/KSTAR.
+3. Confirmar quantidade, ligação, geometria e associação física dos arranjos,
+   incluindo PV2 do KSTAR e os telhados associados a INV01-INV04.
+4. Confirmar posição, nivelamento, função e calibração dos sensores MAWS55;
+   manter POA como experimento separado.
+5. Manter `PR_GHI_experimental_v1` em 140,0 kWp até decisão explícita; revisar
+   metodologia antes de qualquer PR oficial ou modelagem com `pvlib`.
+6. Obter manuais e mapas oficiais, identificar topologia/mestre e autorização
+   antes de propor comunicação física PHB ou KSTAR.
+7. Continuar a Fase 10 com dados exploratórios válidos e limitações declaradas;
+   a falta de evidências difíceis não bloqueia análises exploratórias, mas não
+   libera comunicação física.
+8. Prosseguir com as pendências de qualidade/alarmes e atualização dos READMEs
+   sem misturar mudanças funcionais com documentação.
+9. Iniciar aquisição automática somente após validação física e protocolar,
+   testes somente leitura, aprovação e decisão operacional separada.
+10. Avançar para interoperabilidade integrada e publicação após estabilidade.

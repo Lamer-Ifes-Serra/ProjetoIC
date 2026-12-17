@@ -28,12 +28,13 @@ O estado é atribuído a cada atributo relevante e a cada relação, não apenas
 | `confirmado_documento` | Confirmado por manual, datasheet, diagrama ou inventário institucional. |
 | `confirmado_campo` | Confirmado em visita técnica, etiqueta ou inspeção física. |
 | `confirmado_sistema` | Confirmado por dados, portal ou comunicação reproduzível. |
+| `informado_usuario` | Informação relatada pelo usuário, ainda sem referência documental ou evidência direta revisável no repositório. |
 | `inferido` | Deduzido pelo comportamento, ainda sem prova oficial. |
 | `pendente_confirmacao` | Informação desconhecida ou insuficiente. |
 | `nao_aplicavel` | Campo não aplicável ao tipo de ativo. |
 | `historico` | Informação válida anteriormente, mas que não representa o estado atual. |
 
-Uma informação confirmada deve indicar sua fonte de evidência. Para dados desconhecidos, use `valor: null`, `confirmacao: pendente_confirmacao` e `evidencia: null`. Não use zero, texto vazio ou um valor provável como substituto para desconhecido.
+`informado_usuario` registra a proveniência do relato, não uma confirmação técnica. Uma informação confirmada deve indicar sua fonte de evidência. Para dados desconhecidos, use `valor: null`, `confirmacao: pendente_confirmacao` e `evidencia: null`. Não use zero, texto vazio ou um valor provável como substituto para desconhecido. Não use `confirmado_campo` sem inspeção física documentada.
 
 Exemplo de atributo:
 
@@ -181,6 +182,12 @@ microrrede-bateria01
 microrrede-carga01
 ```
 
+Para agrupamentos documentais de módulos, podem ser usados `arranjo-phb` e
+`arranjo-kstar`. Esses IDs representam agrupamentos lógicos; não confirmam
+existência, instalação ou associação física de um arranjo. Até que o vocabulário
+de `tipo_ativo` seja formalmente ampliado, não os apresentar como novos
+equipamentos físicos.
+
 Regras para IDs:
 
 - Somente letras ASCII minúsculas, números e hífen.
@@ -197,18 +204,143 @@ Esta lista identifica entidades lógicas, não certifica por si só a presença 
 |---|---|---|---|---|---|
 | `ifes-serra` | IFES Campus Serra | `site` | `infraestrutura` | `ativo` | Contexto institucional confirmado. |
 | `usina-phb` | Usina fotovoltaica PHB | `usina_fotovoltaica` | `phb` | `ativo` | Usina identificada pelos dados/sistema; características nominais individuais ainda requerem evidência própria. |
-| `phb-inv01` | Inversor PHB INV01 | `inversor` | `phb` | `desconhecido` | ID lógico; associação física e estado operacional não confirmados por este cadastro. |
-| `phb-inv02` | Inversor PHB INV02 | `inversor` | `phb` | `desconhecido` | ID lógico; associação física e estado operacional não confirmados por este cadastro. |
-| `phb-inv03` | Inversor PHB INV03 | `inversor` | `phb` | `desconhecido` | Zeros históricos de geração não confirmam falha nem desativação. |
-| `phb-inv04` | Inversor PHB INV04 | `inversor` | `phb` | `desconhecido` | Existência indicada logicamente; dados e associação física pendentes. |
+| `phb-inv01` | Inversor PHB INV01 | `inversor` | `phb` | `desconhecido` | Modelo documental informado: PHB35K-MT; associação física ao telhado e módulos pendente. |
+| `phb-inv02` | Inversor PHB INV02 | `inversor` | `phb` | `desconhecido` | Modelo documental informado: PHB35K-MT; associação física ao telhado e módulos pendente. |
+| `phb-inv03` | Inversor PHB INV03 | `inversor` | `phb` | `desconhecido` | Modelo documental informado: PHB35K-MT; zeros históricos não confirmam falha nem desativação; associação física pendente. |
+| `phb-inv04` | Inversor PHB INV04 | `inversor` | `phb` | `desconhecido` | Modelo PHB14K-DT conforme interpretação documental informada; existência e associação física pendentes de confirmação. |
 | `phb-datalogger` | Datalogger da usina PHB | `datalogger` | `phb` | `desconhecido` | Modelo e topologia pendentes. |
 | `maws55` | Estação meteorológica MAWS55 | `estacao_meteorologica` | `maws55` | `ativo` | Aquisição FTP operacional; fabricante, modelo instalado e atributos físicos devem ser confirmados individualmente. |
-| `maws55-lppyra02` | Sensor LPPYRA02 | `sensor` | `maws55` | `ativo` | Posição, função geométrica e calibração pendentes. |
-| `maws55-lpnet14` | Sensor LPNET14 | `sensor` | `maws55` | `ativo` | Posição, função geométrica e calibração pendentes. |
-| `kstar-inv01` | Inversor KSTAR | `inversor` | `kstar` | `desconhecido` | Histórico de dados disponível; comunicação automática e estado físico atual pendentes. |
+| `maws55-lppyra02` | Sensor LPPYRA02 | `sensor` | `maws55` | `ativo` | Material informado indica Delta OHM, instalação horizontal e GHI; posição física e calibração pendentes. |
+| `maws55-lpnet14` | Sensor LPNET14 | `sensor` | `maws55` | `ativo` | Material informado indica Delta OHM, instalação horizontal e GHI; posição física e calibração pendentes. |
+| `kstar-inv01` | Inversor KSTAR | `inversor` | `kstar` | `desconhecido` | Modelo 5KDM e estado Online em instantâneo do portal informado em 14/12/2026; estado físico atual e comunicação automática pendentes. |
 | `microrrede` | Microrrede do laboratório | Sistema lógico, não equipamento físico | `microrrede` | `planejado` | Ainda não construída; composição e topologia não confirmadas. |
 
 Não registrar os quatro inversores PHB como fisicamente ativos sem confirmação individual. Quando o único suporte for relatório agregado ou histórico, manter `estado_cadastro: desconhecido`. O estado `ativo` da usina não se propaga automaticamente para seus inversores.
+
+## Evidências relatadas em 14/12/2026
+
+Os dados abaixo foram apresentados pelo usuário como evidências obtidas em 14/12/2026. Como os documentos, capturas e etiquetas de origem não foram anexados ou referenciados no repositório nesta atualização, a classificação inicial é `informado_usuario`; isso não equivale a `confirmado_documento`, `confirmado_sistema` ou `confirmado_campo`. Quando a fonte original for arquivada de forma segura, registrar sua referência, data, versão e, quando apropriado, hash. Números de série, IPs, credenciais e outros dados restritos não devem ser incluídos.
+
+### Usina PHB e arranjos
+
+| Atributo | Valor informado | Classificação e ressalva |
+|---|---:|---|
+| Modelo documental dos módulos | Jinko JKM330M-72-V | `informado_usuario`; etiqueta e associação física ainda não verificadas em campo. |
+| Quantidade documental | 425 módulos | `informado_usuario`; distribuição física a confirmar. |
+| Potência unitária | 330 Wp | `informado_usuario`; datasheet aplicável ainda deve ser referenciado. |
+| Potência DC STC calculada | 140,25 kWp | `inferido` por cálculo aritmético a partir dos valores informados: 425 × 330 Wp = 140.250 Wp. É a melhor estimativa documental disponível, não medição de campo. |
+| Potência AC nominal total | 119 kW | `informado_usuario`; valor AC agregado, distinto dos 140,25 kWp DC STC. |
+| Inclinação | 12° | `informado_usuario`; geometria física dos arranjos pendente de levantamento. |
+| Azimute | 0° Norte | `informado_usuario`; convenção e correspondência física ainda precisam de referência. |
+
+Distribuição documental informada; a soma dos módulos é 425 e a soma das
+potências DC calculadas é 140,25 kWp. Esses dados não confirmam em quais
+telhados os equipamentos ou módulos estão fisicamente instalados.
+
+| Ativo lógico | Modelo documental informado | Módulos | Potência DC STC calculada |
+|---|---|---:|---:|
+| `phb-inv01` | PHB35K-MT | 128 | 42,24 kWp |
+| `phb-inv02` | PHB35K-MT | 128 | 42,24 kWp |
+| `phb-inv03` | PHB35K-MT | 112 | 36,96 kWp |
+| `phb-inv04` | PHB14K-DT, conforme interpretação documental adotada | 57 | 18,81 kWp |
+
+A associação entre inversores, telhados, strings e módulos permanece
+`pendente_confirmacao` e exige diagrama ou inspeção autorizada. A interpretação
+documental do modelo do INV04 não é confirmação física.
+
+A classificação de potência deve permanecer explícita:
+
+- 119 kW é potência AC nominal total informada, não potência DC instalada.
+- 29 módulos de 330 Wp representam 9,57 kWp DC STC (29 × 330 Wp).
+- 140,25 kWp é a melhor estimativa documental da potência DC STC, calculada a
+  partir de 425 módulos de 330 Wp.
+- Preservar a ressalva sobre divergências entre a documentação disponível e o
+  TCC; não declarar que a divergência foi resolvida sem revisar as fontes
+  originais.
+
+Instantâneo do portal PHB relatado para 14/12/2026:
+
+| Informação exibida | Valor | Classificação |
+|---|---:|---|
+| Dispositivos com estado Running | 4 | `informado_usuario` sobre instantâneo do portal; não confirma estado físico permanente. |
+| Potência instantânea conjunta | 87,04 kW | `informado_usuario`; valor momentâneo, não potência instalada nem série histórica. |
+| Energia diária conjunta exibida | 355,70 kWh | `informado_usuario`; leitura exibida no instantâneo, não total histórico validado independentemente. |
+
+Não propagar o estado Running aos atributos permanentes dos quatro inversores
+nem inferir, a partir desse instantâneo, associação física ou disponibilidade
+contínua.
+
+### KSTAR e arranjo associado
+
+| Atributo | Valor informado | Classificação e ressalva |
+|---|---|---|
+| Modelo no portal | 5KDM | `informado_usuario` sobre portal; confirmar pela etiqueta e documentação do equipamento instalado. |
+| Potência AC nominal exibida | 5 kW | `informado_usuario`; dado de portal, não confirmação de etiqueta/datasheet. |
+| Estado no instantâneo de 14/12/2026 | Online | `informado_usuario`; estado momentâneo, não prova continuidade desde datas anteriores. |
+| Endereço de comunicação exibido | 1 | `informado_usuario`; não afirmar que seja endereço físico Modbus. |
+| Latitude cadastrada | -20.198010 | `informado_usuario` sobre cadastro do portal; referência geográfica, não posição física verificada. |
+| Longitude cadastrada | -40.217787 | `informado_usuario` sobre cadastro do portal; referência geográfica, não posição física verificada. |
+| Localização cadastrada | Serra, Espírito Santo | `informado_usuario`. |
+
+Arranjo associado, informação preliminar:
+
+- Quantidade de módulos: 14, `informado_usuario`; quantidade e ligação física
+  permanecem `pendente_confirmacao`.
+- Marca, modelo e potência DC STC dos módulos: desconhecidos,
+  `pendente_confirmacao`.
+- PV2 provavelmente conectado aos módulos: `inferido`, ainda sem diagrama ou
+  inspeção física.
+- Não presumir que os módulos KSTAR sejam iguais aos módulos PHB.
+- Não inferir que PV1, PV2 e PV3 sejam MPPTs independentes.
+
+A fonte de relatórios KSTAR disponível termina em 30/10/2026 (`confirmado_sistema`
+quanto à cobertura do arquivo consultado). O estado Online no instantâneo do
+portal de 14/12/2026 foi relatado separadamente; portanto, não afirmar que o
+equipamento permaneceu offline desde 30/10/2026.
+
+### Sensores MAWS55
+
+O material técnico apresentado foi relatado pelo usuário; a referência
+documental específica ainda deve ser adicionada. Os atributos abaixo ficam
+classificados como `informado_usuario` até que o documento original seja
+referenciado e sua aplicabilidade ao equipamento instalado seja confirmada.
+
+| Ativo | Atributo informado | Classificação e pendência |
+|---|---|---|
+| `maws55-lppyra02` | Piranômetro principal; fabricante indicado Delta OHM; instalação horizontal indicada; grandeza GHI indicada | `informado_usuario`; posição física, nivelamento, unidade, certificado e fator de calibração pendentes. |
+| `maws55-lpnet14` | Radiômetro secundário; fabricante indicado Delta OHM; instalação horizontal indicada; medição GHI indicada no material | `informado_usuario`; função, posição física, nivelamento, unidade, certificado e fator de calibração pendentes. |
+
+O material informa ausência de sensor POA instalado no plano dos módulos
+(`informado_usuario`). Essa informação não foi verificada por inspeção
+metrológica independente. Certificados e fatores de calibração de ambos os
+sensores permanecem `pendente_confirmacao`. GHI não deve ser tratada como POA.
+
+### Decisões científicas relacionadas
+
+- Manter 140,25 kWp como melhor estimativa documental de potência DC STC PHB,
+  com classificação `inferido` por cálculo sobre entradas `informado_usuario`.
+- O `PR_GHI_experimental_v1` mantém o padrão anterior de 140,0 kWp até decisão
+  explícita e revisão da metodologia; este cadastro não altera parâmetros ou
+  cálculos do PR.
+- A diferença entre 140,0 e 140,25 kWp é aproximadamente 0,1786% em termos
+  relativos, usando 140,0 kWp como referência; não são 0,1786 pontos
+  percentuais de PR.
+- A modelagem POA é uma frente experimental separada. Parâmetros disponíveis
+  como informação relatada: inclinação PHB 12°, azimute 0° Norte, coordenadas
+  cadastradas no portal KSTAR e indicação de GHI pelos sensores. Coordenadas,
+  geometria, identidade funcional dos sensores e calibração ainda requerem
+  validação das fontes.
+- Não declarar PR oficial e não implementar `pvlib` com base somente nestas
+  informações.
+
+### Rastreabilidade e atualização
+
+Para as informações deste registro, a origem atualmente disponível é a
+declaração do usuário referente a materiais e instantâneos de 14/12/2026. A
+referência específica (arquivo, versão, página, captura ou etiqueta), hash e
+data de validação independente permanecem pendentes. Não classificar esses
+dados como `confirmado_campo`; atualizar a classificação somente após revisar
+a evidência correspondente.
 
 Exemplo documental conservador para a MAWS55:
 
@@ -273,12 +405,14 @@ Relações PHB inferidas descrevem somente uma composição lógica sugerida pel
 
 | Ativo | Informação pendente | Como confirmar | Fase relacionada |
 |---|---|---|---|
-| `usina-phb` | Potência DC STC | Projeto ou datasheet | Fase 10 |
-| `phb-inv01` a `phb-inv04` | Fabricante, modelo e associação física | Etiquetas e diagrama | Fase 8 |
+| `usina-phb` | Referência documental da quantidade/modelo dos módulos, potência AC agregada e estimativa DC STC; revisar divergências do TCC | Projeto, datasheet e documentos originais | Fase 8/10 |
+| `phb-inv01` a `phb-inv04` | Confirmar modelos por etiquetas/datasheet e associar fisicamente inversores, telhados, strings e módulos | Etiquetas, projeto e diagrama | Fase 8 |
 | `phb-datalogger` | Modelo e protocolo | Visita técnica ou manual | Fase 8 |
-| `maws55-lppyra02` | Posição, orientação e calibração | Visita técnica ou certificado | Fase 10 |
-| `maws55-lpnet14` | Posição, orientação e calibração | Visita técnica ou certificado | Fase 10 |
-| `kstar-inv01` | Modelo, protocolo e estado atual | Etiqueta, manual ou portal | Fase 9 |
+| `arranjo-phb` | Confirmar módulos por string, geometria e associação aos inversores; revisar divergências do TCC | Etiquetas, projeto e inspeção autorizada | Fase 8/10 |
+| `maws55-lppyra02` | Posição, orientação, nivelamento, função GHI e calibração | Manual, visita e certificado | Fase 10 |
+| `maws55-lpnet14` | Posição, orientação, nivelamento, função GHI e calibração | Manual, visita e certificado | Fase 10 |
+| `kstar-inv01` | Confirmar modelo 5KDM, protocolo, endereço físico, mapa oficial e estado fora do instantâneo | Etiqueta, manual e teste autorizado | Fase 9 |
+| `arranjo-kstar` | Confirmar existência, marca/modelo, 14 módulos, ligação PV2 e potência DC STC | Etiquetas, diagrama e inspeção autorizada | Fase 9/10 |
 | `microrrede` | Ativos e topologia | Projeto físico | Fase 9 |
 
 ## Regras de atualização
