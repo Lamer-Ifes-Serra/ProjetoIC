@@ -248,6 +248,22 @@ Inicialização do dashboard:
 streamlit run app/dashboard.py
 ```
 
+## Health check operacional
+
+Execute o diagnóstico operacional somente para leitura:
+
+```bash
+python -m app.healthcheck --json
+```
+
+O health check abre o SQLite com `mode=ro` e `PRAGMA query_only=ON`; não cria banco, executa migrações, grava alarmes nem inicia o dashboard. `PRAGMA quick_check` é executado por padrão e pode ser desativado com `--skip-quick-check`.
+
+Os limites padrão de frescor da MAWS55 são 30 minutos para `AVISO` e 60 minutos para `CRITICO`. Para espaço em disco, os padrões são 20% livres para `AVISO` e 10% para `CRITICO`. Ambos os conjuntos são configuráveis por argumentos da CLI. Timestamps sem fuso no banco são interpretados no fuso local do computador.
+
+A execução natural da tarefa de alarmes permanece `DESCONHECIDO` sem um evento 107 do Agendador correlacionado ao início mais recente; tarefa configurada ou código de saída 0, isoladamente, não comprovam execução natural. O dashboard permanece `DESCONHECIDO` sem endpoint local explicitamente informado por `--dashboard-url`; endpoints externos não são consultados.
+
+Códigos de saída: `0` para `OK`, `1` para `AVISO` ou `DESCONHECIDO`, `2` para `CRITICO`. O estado geral prioriza `CRITICO`, depois `AVISO` e, por fim, `DESCONHECIDO`.
+
 ## Testes
 
 O projeto utiliza o framework `unittest`, disponibilizado pela biblioteca padrão do Python.

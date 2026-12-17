@@ -36,6 +36,7 @@ A aquisição e a análise meteorológica estão operacionais. Os históricos PH
 | KSTAR no banco | ✅ | 106.081 registros; origem ainda manual por relatórios exportados; portal Online em instantâneo relatado em 14/12, sem provar estado contínuo |
 | Histórico de alarmes | 🟡 | 107 eventos no snapshot de 02/12/2026: 104 meteorológicos, 2 PHB e 1 KSTAR; CLI idempotente; primeira execução natural da tarefa diária ainda não confirmada |
 | Dashboard | ✅ | Páginas originais mais Meteorologia, Histórico PHB, Histórico KSTAR e Histórico de Alarmes validadas no banco real |
+| Health check operacional | 🟡 | Implementado e testado; validação operacional pontual concluída com ressalvas; execução natural dos alarmes não comprovada |
 | Interoperabilidade (Fase 11) | 🟡 | Bloco E.2 validado em ambiente isolado; fluxo comum PHB/KSTAR testado com CSV sintético e SQLite temporário; sem homologação operacional |
 | Usina x meteorologia e PR | 🟡 | `PR_GHI_experimental_v1` mantém 140,0 kWp; estimativa documental DC STC PHB de 140,25 kWp relatada em 14/12; PR continua experimental |
 | Modbus PHB | ⬜ | Sem conversor/teste físico; mapa oficial e topologia RS-485 pendentes |
@@ -394,7 +395,7 @@ Também faltam referências rastreáveis para os novos atributos relatados, iden
 | 9. Microrrede | 2, 3, 4 | ⬜ | KSTAR histórico integrado; aquisição automática e microrrede física pendentes |
 | 10. Integração científica | 6 | 🟡 | estimativa documental PHB de 140,25 kWp registrada; PR GHI experimental segue 140,0 kWp; POA é frente experimental separada; faltam validações científicas |
 | 11. Interoperabilidade | 7 | 🟡 | Bloco E.2 validou contrato, adaptadores CSV PHB/KSTAR e persistência somente em ambiente temporário; cadastro continua documental, MAWS55 segue no pipeline legado e comunicações físicas/integração de produção não foram homologadas |
-| 12. Publicação | 5 | ⬜ | deploy, HTTPS, domínio, backup e monitoramento após estabilidade |
+| 12. Publicação | 5 | 🟡 | health check operacional implementado e validado parcialmente; deploy, HTTPS, domínio, homologação do dashboard, backup e monitoramento continuam pendentes |
 | 13. Relatórios dos inversores | 2, 4, 7 | ✅ | 177.099 registros ativos; migrações 005 a 010; páginas e alarmes validados |
 
 ## Decisões pendentes, riscos e regras
@@ -534,6 +535,19 @@ migração 011 continua bloqueada. Permanecem pendentes a integração futura da
 MAWS55 ao contrato comum, aquisição física PHB/KSTAR, validação dos IDs contra
 o cadastro em runtime, implementação da proveniência aprovada e integração de
 produção.
+
+## Bloco E.3 - Health check operacional (Fase 12)
+
+**Estado:** implementação e testes automatizados concluídos; validação operacional pontual realizada com ressalvas. A Fase 12 permanece parcial, sem homologação operacional completa.
+
+- E.3.1 auditou a operação existente; a MAWS55 está agendada a cada 15 minutos. A execução natural dos alarmes ainda não estava comprovada.
+- E.3.2 implementou `app/healthcheck.py`, com diagnóstico somente leitura de SQLite/schema, frescor MAWS55, ingestão, tarefas e logs, espaço em disco e endpoint local do dashboard.
+- E.3.3 aprovou 82 testes automatizados: 29 do health check, 42 do banco, 5 dos alarmes e 6 da CLI de alarmes. Os testes do health check usaram SQLite temporário; não houve teste de queda real de energia ou falha física de armazenamento.
+- E.3.4-A executou a CLI em modo JSON com e sem `quick_check`. Ambas as saídas foram parseáveis, retornaram código 1 (`AVISO`), e o `quick_check` habilitado retornou `ok`. O banco operacional permaneceu com o mesmo tamanho e horário de modificação durante as verificações; a aquisição MAWS55 agendada havia gravado dados antes do snapshot inicial.
+- E.3.4-B confirmou uma execução da tarefa de alarmes com código 0, mas não encontrou evento de gatilho agendado 107 nem manual 110 correlacionado. A execução natural permanece **NÃO COMPROVADA**, não sendo classificada como falha comprovada. O log apresentou 10 inícios, 10 términos e nenhum código de saída identificável.
+- E.3.5 consolida os resultados em [`validacao_healthcheck_e3.md`](./validacao_healthcheck_e3.md).
+
+Permanecem pendentes: comprovar a origem natural de uma execução de alarmes; tornar identificável o código de saída no log e ajustar sua mensagem diagnóstica; homologar o dashboard com endpoint local confirmado; aprovar política e retenção de backups; testar restauração; e definir monitoramento contínuo. O health check é pontual e não substitui esses controles. Nenhuma alteração de aquisição, alarmes, dashboard, tarefas ou banco operacional foi feita nesta etapa.
 
 ## Preparação paralela da Fase 8 - PHB e RS-485
 

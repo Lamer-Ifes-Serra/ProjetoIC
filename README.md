@@ -250,6 +250,22 @@ Start the dashboard:
 streamlit run app/dashboard.py
 ```
 
+## Operational Health Check
+
+Run the read-only operational diagnostic:
+
+```bash
+python -m app.healthcheck --json
+```
+
+The check opens SQLite with `mode=ro` and `PRAGMA query_only=ON`; it never creates a database, runs migrations, writes alarm records, or starts the dashboard. `PRAGMA quick_check` runs by default and can be skipped with `--skip-quick-check`.
+
+MAWS55 freshness defaults are 30 minutes for `AVISO` and 60 minutes for `CRITICO`. Disk-space defaults are 20% free for `AVISO` and 10% for `CRITICO`. Both sets of thresholds can be changed through command-line options. Naive database timestamps are interpreted in the host's local timezone.
+
+The alarm task is reported as `DESCONHECIDO` unless a Task Scheduler event 107 can be correlated with its latest start event; a configured task or exit code 0 alone is not proof of a natural scheduled execution. Dashboard status is `DESCONHECIDO` unless a local endpoint is explicitly supplied with `--dashboard-url`; non-local endpoints are not queried.
+
+Exit codes are `0` for `OK`, `1` for `AVISO` or `DESCONHECIDO`, and `2` for `CRITICO`. The overall state prioritizes `CRITICO`, then `AVISO`, then `DESCONHECIDO`.
+
 ## Tests
 
 The project uses Python's built-in `unittest` framework.
