@@ -1,6 +1,6 @@
 ﻿# Plano Mestre do ProjetoIC (pós-carga)
 
-**Atualizado em:** 17/12/2026
+**Atualizado em:** 18/12/2026
 **Responsável:** Nicolas Soares Nascimento
 **Projeto:** ProjetoIC - IFES Campus Serra
 
@@ -37,6 +37,7 @@ A aquisição e a análise meteorológica estão operacionais. Os históricos PH
 | Histórico de alarmes | 🟡 | 107 eventos no snapshot de 02/12/2026: 104 meteorológicos, 2 PHB e 1 KSTAR; CLI idempotente; primeira execução natural da tarefa diária ainda não confirmada |
 | Dashboard | ✅ | Páginas originais mais Meteorologia, Histórico PHB, Histórico KSTAR e Histórico de Alarmes validadas no banco real |
 | Health check operacional | 🟡 | Implementado e testado; validação operacional pontual concluída com ressalvas; execução natural dos alarmes não comprovada |
+| Backup e restauração SQLite | 🟡 | Ferramenta manual implementada e validada com bancos sintéticos; nenhum backup ou restauração operacional comprovados; destino local conhecido permanece na unidade C: |
 | Interoperabilidade (Fase 11) | 🟡 | Bloco E.2 validado em ambiente isolado; fluxo comum PHB/KSTAR testado com CSV sintético e SQLite temporário; sem homologação operacional |
 | Usina x meteorologia e PR | 🟡 | `PR_GHI_experimental_v1` mantém 140,0 kWp; estimativa documental DC STC PHB de 140,25 kWp relatada em 14/12; PR continua experimental |
 | Modbus PHB | ⬜ | Sem conversor/teste físico; mapa oficial e topologia RS-485 pendentes |
@@ -395,7 +396,7 @@ Também faltam referências rastreáveis para os novos atributos relatados, iden
 | 9. Microrrede | 2, 3, 4 | ⬜ | KSTAR histórico integrado; aquisição automática e microrrede física pendentes |
 | 10. Integração científica | 6 | 🟡 | estimativa documental PHB de 140,25 kWp registrada; PR GHI experimental segue 140,0 kWp; POA é frente experimental separada; faltam validações científicas |
 | 11. Interoperabilidade | 7 | 🟡 | Bloco E.2 validou contrato, adaptadores CSV PHB/KSTAR e persistência somente em ambiente temporário; cadastro continua documental, MAWS55 segue no pipeline legado e comunicações físicas/integração de produção não foram homologadas |
-| 12. Publicação | 5 | 🟡 | health check operacional implementado e validado parcialmente; deploy, HTTPS, domínio, homologação do dashboard, backup e monitoramento continuam pendentes |
+| 12. Publicação | 5 | 🟡 | health check e ferramenta manual de backup implementados; backup/restauração operacionais, deploy, HTTPS, domínio, homologação do dashboard, cópia externa e monitoramento continuam pendentes |
 | 13. Relatórios dos inversores | 2, 4, 7 | ✅ | 177.099 registros ativos; migrações 005 a 010; páginas e alarmes validados |
 
 ## Decisões pendentes, riscos e regras
@@ -547,7 +548,22 @@ produção.
 - E.3.4-B confirmou uma execução da tarefa de alarmes com código 0, mas não encontrou evento de gatilho agendado 107 nem manual 110 correlacionado. A execução natural permanece **NÃO COMPROVADA**, não sendo classificada como falha comprovada. O log apresentou 10 inícios, 10 términos e nenhum código de saída identificável.
 - E.3.5 consolida os resultados em [`validacao_healthcheck_e3.md`](./validacao_healthcheck_e3.md).
 
-Permanecem pendentes: comprovar a origem natural de uma execução de alarmes; tornar identificável o código de saída no log e ajustar sua mensagem diagnóstica; homologar o dashboard com endpoint local confirmado; aprovar política e retenção de backups; testar restauração; e definir monitoramento contínuo. O health check é pontual e não substitui esses controles. Nenhuma alteração de aquisição, alarmes, dashboard, tarefas ou banco operacional foi feita nesta etapa.
+Permanecem pendentes: comprovar a origem natural de uma execução de alarmes; tornar identificável o código de saída no log e ajustar sua mensagem diagnóstica; homologar o dashboard com endpoint local confirmado; aprovar política e retenção de backups; validar backup e restauração do banco operacional em ambiente isolado; e definir monitoramento contínuo. O health check é pontual e não substitui esses controles. Nenhuma alteração de aquisição, alarmes, dashboard, tarefas ou banco operacional foi feita nesta etapa.
+
+## Bloco E.4 - Backup e restauração SQLite (Fase 12)
+
+**Estado:** implementação manual e validação de restauração com bancos sintéticos concluídas; backup/restauração operacionais não homologados. A política definitiva permanece pendente.
+
+- E.4.1 inventariou 11 candidatos a backup; o mais recente era de 01/12/2026. Apenas um tinha integridade documentada, nenhuma restauração foi comprovada e não foi identificada automação periódica. Os backups conhecidos estavam na unidade C:.
+- E.4.2 recomendou `sqlite3.Connection.backup()`, backup diário futuro, 7 diários/4 semanais/3 mensais como retenção inicial, `quick_check`, SHA-256 e restauração temporária. Esses parâmetros não são uma política definitiva aprovada; RPO, RTO, destino externo, retenção final, janela, automação e monitoramento seguem pendentes.
+- E.4.3 implementou `app/backup_sqlite.py`: CLI manual, origem `mode=ro` com `PRAGMA query_only=ON`, backup SQLite, temporário, validação, SHA-256 e publicação sem sobrescrita. Não há log persistente automático, agendamento ou retenção.
+- E.4.4 validou em diretórios temporários a restauração de bancos sintéticos, `integrity_check`, schema, índices, contagens, valores, SHA-256, arquivos inválidos, destino existente, falha de permissão e snapshot durante escrita concorrente. O banco operacional não foi acessado.
+- As suítes E.4.3/E.4.4 contabilizaram 26 casos: 24 aprovados e 2 testes de symlink ignorados (`WinError 1314` por falta de privilégio no Windows).
+- E.4.5 consolida os resultados em [`validacao_backup_sqlite_e4.md`](./validacao_backup_sqlite_e4.md).
+
+Não foi executado backup real nem restauração de `dados/leituras.db`. Os testes de symlink continuam sem comprovação no Windows utilizado. O banco operacional está sob OneDrive Desktop e os backups locais conhecidos ficam em C:, portanto não há segunda cópia externa confirmada nem proteção contra perda completa da unidade C:.
+
+Permanecem pendentes: aprovar política, RPO/RTO e retenção definitivos; selecionar destino externo/institucional; validar backup e restauração do banco operacional em ambiente isolado sob autorização específica; definir registro persistente de resultados; e somente depois planejar automação, monitoramento e qualquer limpeza. A Fase 12 permanece parcial.
 
 ## Preparação paralela da Fase 8 - PHB e RS-485
 
