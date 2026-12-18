@@ -264,6 +264,20 @@ A execução natural da tarefa de alarmes permanece `DESCONHECIDO` sem um evento
 
 Códigos de saída: `0` para `OK`, `1` para `AVISO` ou `DESCONHECIDO`, `2` para `CRITICO`. O estado geral prioriza `CRITICO`, depois `AVISO` e, por fim, `DESCONHECIDO`.
 
+## Backup manual do SQLite
+
+Crie um backup verificado manualmente; o comando exige caminhos explícitos para origem e destino:
+
+```powershell
+python -m app.backup_sqlite --source "C:\caminho\para\leituras.db" --dest "C:\dev\backups\leituras.db" --id manual --json
+```
+
+`--dest` é um caminho-base `.db` inexistente dentro de um diretório de destino existente. A ferramenta gera um nome final novo com timestamp UTC, identificador opcional e sufixo aleatório; nunca substitui um arquivo existente. A origem é aberta com SQLite `mode=ro` e `PRAGMA query_only=ON`, copiada por `sqlite3.Connection.backup()` e não é modificada pela ferramenta. Um temporário no diretório de destino passa por `PRAGMA quick_check`, tem sua versão de schema registrada e recebe SHA-256 antes da publicação atômica. O SHA-256 identifica o arquivo finalizado; não comprova a integridade lógica do SQLite.
+
+Para este ambiente, `C:\dev\backups` é o destino local proposto. Ele fica na mesma unidade física C: que o banco operacional e não protege contra perda dessa unidade. O banco operacional está sob o caminho OneDrive Desktop; não trate a sincronização de um SQLite ativo como backup consistente.
+
+O uso desta ferramenta é exclusivamente manual. Ela não cria tarefa agendada, não implementa retenção nem exclusão automática, e não restaura ou substitui o banco operacional. Os testes usam somente bancos SQLite temporários. Teste a restauração em diretório temporário isolado antes de depender de qualquer backup; uma cópia externa ou institucional autorizada continua sendo um requisito separado.
+
 ## Testes
 
 O projeto utiliza o framework `unittest`, disponibilizado pela biblioteca padrão do Python.

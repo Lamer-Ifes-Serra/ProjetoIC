@@ -266,6 +266,20 @@ The alarm task is reported as `DESCONHECIDO` unless a Task Scheduler event 107 c
 
 Exit codes are `0` for `OK`, `1` for `AVISO` or `DESCONHECIDO`, and `2` for `CRITICO`. The overall state prioritizes `CRITICO`, then `AVISO`, then `DESCONHECIDO`.
 
+## Manual SQLite Backup
+
+Create a verified backup manually; the command requires explicit source and destination paths:
+
+```powershell
+python -m app.backup_sqlite --source "C:\path\to\leituras.db" --dest "C:\dev\backups\leituras.db" --id manual --json
+```
+
+`--dest` is a non-existing `.db` filename template in an existing destination directory. The tool creates a new final filename containing a UTC timestamp, optional identifier, and random suffix; it never replaces an existing file. The source is opened with SQLite `mode=ro` and `PRAGMA query_only=ON`, copied with `sqlite3.Connection.backup()`, and not modified by the tool. A temporary file in the destination directory is checked with `PRAGMA quick_check`, its schema version is recorded, and its SHA-256 is calculated before atomic publication. SHA-256 identifies the finalized file; it is not proof of SQLite logical integrity.
+
+For this deployment, `C:\dev\backups` is the proposed local destination. It is on the same physical C: volume as the operational database and is not protection against loss of that volume. The operational database is under the OneDrive Desktop path; do not treat synchronization of an active SQLite database as a consistent backup.
+
+This tool is manual only. It creates no scheduled task, implements no retention or automatic deletion, and does not restore or replace the operational database. Tests use temporary SQLite databases only. Test restoration in an isolated temporary directory before relying on any backup; off-device or institutionally authorized copies remain a separate requirement.
+
 ## Tests
 
 The project uses Python's built-in `unittest` framework.
